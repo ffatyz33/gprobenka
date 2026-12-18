@@ -319,6 +319,7 @@
     <div>
       <button class="btn acc press" id="share">Поделиться номером</button>
       <div class="mono fine">Номер передаёт Telegram, СМС не нужны</div>
+      <button class="link press" id="demoLink" style="display:block;margin:18px auto 0;color:var(--hint)">Посмотреть демо без регистрации</button>
     </div>
   </div>
 </section>
@@ -358,12 +359,13 @@
 <!-- ВКЛАДКА: ЛИЧНЫЙ КАБИНЕТ -->
 <section class="screen" id="s-profile">
   <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono">Кабинет</div></div>
-  <div class="me"><div class="ava" id="ava"></div><div><div class="me-name" id="meName"></div><div class="mono" id="mePhone"></div></div></div>
+  <div class="me press" id="meEdit" style="cursor:pointer"><div class="ava" id="ava"></div><div><div class="me-name" id="meName"></div><div class="mono" id="mePhone"></div></div></div>
   <div class="list">
     <div class="item press" data-go="garage"><span>Мой гараж</span><span class="val" id="garageCnt"></span></div>
     <div class="item press" data-go="loyalty"><span>Накопительная карта</span><span class="val" id="loyCnt"></span></div>
     <div class="item press" data-go="offer"><span>Политика и оферта</span><span class="val">→</span></div>
   </div>
+  <div class="list"><div class="item press" id="demoRow"><span>Демо-данные</span><span class="val" id="demoVal"></span></div></div>
   <div class="list"><div class="item red press" id="logout"><span>Выйти</span></div></div>
 </section>
 
@@ -523,6 +525,53 @@ function addPhotos(o) {
     s[2] && i < o.done.length ? [...Array(2 + rnd(3))].map(() => ({ g: 'g' + rnd(6), n: 'IMG_' + (4000 + rnd(5999)) })) : []);
 }
 ORDERS.forEach(addPhotos);
+const DEMO = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS, loyalty: LOYALTY }));
+let mode = 'demo';   // demo: примеры; user: данные зарегистрированного клиента
+let user = null;     // { client, cars, orders, loyalty }
+
+// ---------- хранилище ----------
+// В Telegram данные лежат в облаке Telegram у самого клиента (CloudStorage), в браузере в localStorage.
+const useCloud = !!(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
+const store = {
+  get(keys) {
+    return new Promise(res => {
+      if (useCloud) tg.CloudStorage.getItems(keys, (err, v) => res(err ? {} : v || {}));
+      else { const o = {}; keys.forEach(k => { try { o[k] = localStorage.getItem(k) || ''; } catch (e) { o[k] = ''; } }); res(o); }
+    });
+  },
+  set(k, v) { if (useCloud) tg.CloudStorage.setItem(k, v, () => {}); else { try { localStorage.setItem(k, v); } catch (e) {} } },
+  del(keys) { if (useCloud) tg.CloudStorage.removeItems(keys, () => {}); else keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); },
+};
+const KEYS = ['gw_client', 'gw_cars', 'gw_orders', 'gw_loyalty'];
+function persist() {
+  if (mode !== 'user' || !user) return;
+  store.set('gw_client', JSON.stringify(user.client));
+  store.set('gw_cars', JSON.stringify(user.cars));
+  store.set('gw_orders', JSON.stringify(user.orders.map(o => ({ ...o, photos: undefined }))));
+  store.set('gw_loyalty', JSON.stringify(user.loyalty));
+}
+function applyData(d) {
+  Object.keys(CLIENT).forEach(k => delete CLIENT[k]); Object.assign(CLIENT, d.client);
+  CARS.splice(0, CARS.length, ...d.cars);
+  ORDERS.splice(0, ORDERS.length, ...d.orders); ORDERS.forEach(o => { if (!o.photos) addPhotos(o); });
+  Object.keys(LOYALTY).forEach(k => delete LOYALTY[k]); Object.assign(LOYALTY, d.loyalty);
+  carSel = CARS[0] ? CARS[0].id : null;
+}
+function useDemo() {
+  // отцепляем данные клиента от общих массивов, чтобы демо их не затёрло
+  if (mode === 'user' && user) user = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS.map(o => ({ ...o, photos: undefined })), loyalty: LOYALTY }));
+  mode = 'demo'; applyData(JSON.parse(JSON.stringify(DEMO)));
+}
+function useUser() { mode = 'user'; applyData(user); user.cars = CARS; user.orders = ORDERS; user.client = CLIENT; user.loyalty = LOYALTY; }
+async function loadUser() {
+  const v = await store.get(KEYS);
+  try {
+    if (!v.gw_client) return false;
+    user = { client: JSON.parse(v.gw_client), cars: JSON.parse(v.gw_cars || '[]'), orders: JSON.parse(v.gw_orders || '[]'),
+      loyalty: JSON.parse(v.gw_loyalty || '{"points":0,"visits":0,"num":"0000 0001"}') };
+    return true;
+  } catch (e) { return false; }
+}
 
 // ---------- утилиты ----------
 const fmtKm = n => n.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
@@ -609,7 +658,7 @@ function openMaint(k) {
   $('mtBook').onclick = () => { location.hash = 'book'; };
   $('mtDone').onclick = () => {
     const n = new Date();
-    c.maint[k] = { km: c.km, date: n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') };
+    c.maint[k] = { km: c.km, date: n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') }; persist();
     notify('success'); closeSheet(); setTimeout(() => { renderCar(); show('car', 'fade'); }, 250);
   };
 }
@@ -624,7 +673,7 @@ function openKm() {
   inp.oninput = () => { const v = inp.value.replace(/\D/g, '').slice(0, 7); inp.value = v ? fmtKm(+v) : ''; $('kmSave').disabled = !v || +v < c.km; };
   setTimeout(() => { inp.focus(); inp.select(); }, 450);
   $('kmSave').onclick = () => {
-    c.km = +inp.value.replace(/\D/g, ''); c.kmUpdated = Date.now();
+    c.km = +inp.value.replace(/\D/g, ''); c.kmUpdated = Date.now(); persist();
     notify('success'); closeSheet(); setTimeout(() => { renderCar(); show('car', 'fade'); }, 250);
   };
 }
@@ -690,6 +739,7 @@ function renderWork() {
         '<div class="sub">' + SERVICES[k].desc + '</div></div><span class="svc-arrow">→</span></div>').join('') +
       '<div class="sticky"><button class="btn acc press" data-book="">Записаться</button></div>';
   }
+  if (mode !== 'demo') { $('workBody').innerHTML = html; return; }
   html += '<button class="demo mono press" id="demoToggle">Демо: ' + (list.length ? 'машина не сдана' : 'машина сдана') + '</button>';
   $('workBody').innerHTML = html;
   $('demoToggle').onclick = () => {
@@ -787,7 +837,7 @@ $('bSubmit').onclick = () => {
   const date = d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + ', ' + book.time;
   const svcName = SERVICES[book.svc].name, carName = carById(carId).name;
   const o = { id: 1050 + ORDERS.length, car: carId, service: book.svc, status: 'wait', km: carById(carId).km, date, done: [] };
-  addPhotos(o); ORDERS.unshift(o);
+  addPhotos(o); ORDERS.unshift(o); persist();
   notify('success');
   openSheet('<svg class="check" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>' +
     '<h3>Вы записаны</h3><p>' + svcName + ', ' + esc(carName) + '<br>' + date + '</p>' +
@@ -846,12 +896,31 @@ $('send').onclick = () => sendMsg($('chatInput').value);
 
 // ---------- Кабинет ----------
 function renderProfile() {
-  $('ava').textContent = CLIENT.first[0] + CLIENT.last[0];
+  $('ava').textContent = ((CLIENT.first || ' ')[0] + (CLIENT.last || ' ')[0]).toUpperCase();
   $('meName').innerHTML = CLIENT.first + '<br>' + CLIENT.last;
   $('mePhone').textContent = CLIENT.phone;
   $('garageCnt').textContent = CARS.length + ' →';
   $('loyCnt').textContent = fmtKm(LOYALTY.points) + ' →';
+  $('demoVal').textContent = mode === 'demo' ? 'включены' : 'выключены';
+  $('demoRow').style.display = user ? '' : 'none';
 }
+$('demoRow').onclick = () => {
+  haptic('light');
+  if (mode === 'demo') useUser(); else useDemo();
+  renderProfile(); show('profile', 'fade');
+};
+$('meEdit').onclick = () => {
+  if (mode !== 'user') return;
+  haptic('light');
+  openSheet('<h3>Профиль</h3><p>Так вас увидит мастер</p>' +
+    '<div class="opts"><input class="field" id="peFirst" placeholder="Имя" value="' + esc(CLIENT.first) + '">' +
+    '<input class="field" id="peLast" placeholder="Фамилия" value="' + esc(CLIENT.last) + '"></div><div style="height:18px"></div>' +
+    '<button class="btn acc press" id="peSave">Сохранить</button>');
+  $('peSave').onclick = () => {
+    const f = $('peFirst').value.trim(), l = $('peLast').value.trim(); if (!f || !l) return;
+    CLIENT.first = f; CLIENT.last = l; persist(); notify('success'); closeSheet(); setTimeout(() => { renderProfile(); show('profile', 'fade'); }, 250);
+  };
+};
 function renderGarage() {
   $('garageBody').innerHTML = CARS.map(c => {
     const hist = ORDERS.filter(o => o.car === c.id && o.status === 'done');
@@ -872,16 +941,16 @@ function renderLoyalty() {
 }
 $('logout').onclick = () => {
   haptic('medium');
-  openSheet('<h3>Выйти из аккаунта?</h3><p>Чтобы войти снова, нужно будет ещё раз поделиться номером</p>' +
+  openSheet('<h3>Выйти из аккаунта?</h3><p>Ваши данные на этом устройстве будут удалены, регистрацию придётся пройти заново</p>' +
     '<button class="btn acc press" id="sheetYes">Выйти</button><button class="btn ghost press" id="sheetNo">Отмена</button>');
-  $('sheetYes').onclick = () => { location.hash = 'login'; };
+  $('sheetYes').onclick = () => { store.del(KEYS); user = null; useDemo(); Object.assign(ob, { step: 0, first: '', last: '', phone: '', name: '', plate: '', km: '', last_: {} }); location.hash = 'login'; };
   $('sheetNo').onclick = closeSheet;
 };
 
 
 // ---------- регистрация ----------
 // В рабочей версии этот шаг увидит только новый клиент, у которого номера ещё нет в базе.
-const ob = { step: 0, first: '', last: '', name: 'Volvo S60', plate: 'Т 172 СО 797', engine: 'petrol', timing: 'belt', km: '148 320', last_: {} };
+const ob = { step: 0, first: '', last: '', phone: '', name: '', plate: '', engine: 'petrol', timing: 'unknown', km: '', last_: {} };
 const OB_STEPS = 4;
 function obPills(key, opts) {
   return '<div class="pills">' + opts.map(([v, t]) => '<button class="pill press' + (ob[key] === v ? ' on' : '') + '" data-ob="' + key + '" data-v="' + v + '">' + t + '</button>').join('') + '</div>';
@@ -947,12 +1016,17 @@ function validOb() {
 $('obNext').onclick = () => {
   saveOb();
   if (ob.step < OB_STEPS - 1) { ob.step++; haptic('light'); renderOb(); window.scrollTo(0, 0); return; }
-  // сохраняем: первая машина в демо становится машиной клиента
-  CLIENT.first = ob.first; CLIENT.last = ob.last;
-  const c = CARS[0];
-  Object.assign(c, { name: ob.name, plate: ob.plate.toUpperCase(), engine: ob.engine, timing: ob.timing, km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {} });
-  maintFor(c).forEach(m => { const v = ob.last_[m.k] || { unknown: true }; c.maint[m.k] = Object.keys(v).length ? v : { unknown: true }; });
-  carSel = c.id; notify('success'); location.hash = 'tab/car';
+  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const c = { id: 'c1', name: ob.name, plate: ob.plate.toUpperCase(), g: 'g3', engine: ob.engine, timing: ob.timing,
+    km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {} };
+  maintFor(c).forEach(m => { const v = ob.last_[m.k] || {}; c.maint[m.k] = Object.keys(v).length ? v : { unknown: true }; });
+  user = {
+    client: { first: ob.first, last: ob.last, phone: ob.phone || 'номер не указан', tgId: tgUser ? tgUser.id : null, since: Date.now() },
+    cars: [c], orders: [],
+    loyalty: { points: 0, visits: 0, num: String(tgUser ? tgUser.id : Date.now()).slice(-8).replace(/(\d{4})(\d{4})/, '$1 $2') },
+  };
+  useUser(); persist();
+  notify('success'); location.hash = 'tab/car';
 };
 $('obBack').onclick = () => { if (ob.step) { saveOb(); ob.step--; haptic('light'); renderOb(true); } };
 
@@ -1121,15 +1195,30 @@ function route() {
 }
 $('share').onclick = () => {
   haptic('medium');
-  // В рабочей версии здесь tg.requestContact(): Telegram покажет окно «Поделиться номером»,
-  // номер уйдёт на сервер и по нему найдутся машины клиента.
   const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   if (u && !ob.first) { ob.first = u.first_name || ''; ob.last = u.last_name || ''; }
-  ob.step = 0; location.hash = 'onboard';
+  const go = () => { ob.step = 0; location.hash = 'onboard'; };
+  // Telegram показывает окно «Поделиться номером». Номер приходит сразу, без СМС.
+  if (tg && tg.requestContact && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) {
+    try {
+      tg.requestContact((ok, res) => {
+        const ph = ok && res && res.responseUnsafe && res.responseUnsafe.contact && res.responseUnsafe.contact.phone_number;
+        if (ph) ob.phone = (ph[0] === '+' ? '' : '+') + ph;
+        go();
+      });
+      return;
+    } catch (e) {}
+  }
+  go();
 };
+$('demoLink').onclick = () => { useDemo(); location.hash = 'tab/car'; };
 if (tg && tg.BackButton) tg.BackButton.onClick(() => { if ($('viewer').classList.contains('on')) closeViewer(); else goBack(); });
 window.addEventListener('hashchange', route);
-route();
+(async () => {
+  if (await loadUser()) { useUser(); if (!location.hash || location.hash === '#login' || location.hash === '#onboard') { location.hash = 'tab/car'; return; } }
+  else if (location.hash && location.hash !== '#login' && location.hash !== '#onboard') useDemo();
+  route();
+})();
 </script>
 </body>
 </html>
