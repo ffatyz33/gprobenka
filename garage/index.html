@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>GHOSTWORKS</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c100f;
+    --s1: #131917;
+    --s2: #1a2120;
+    --line: #222a28;
+    --text: #eef2e6;
+    --hint: #7c8580;
+    --dim: #4a524f;
+    --acc: #d4ff1a;
+    --acc-ink: #0c100f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: Poppins, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.4;
+    padding: 0 16px calc(32px + env(safe-area-inset-bottom)); user-select: none; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  .mono { font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--hint); }
+  .dig { font-family: Doto, monospace; font-weight: 600; }
+  .screen { display: none; animation: in .25s ease; }
+  .screen.on { display: block; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+  .brand { font-family: "Space Mono", monospace; font-size: 13px; letter-spacing: .22em; }
+  .back { background: none; border: 0; padding: 4px 0; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: .08em; color: var(--hint); cursor: pointer; }
+
+  /* login */
+  .login { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 0 24px; }
+  .login h1 { font-weight: 300; font-size: 40px; line-height: 1.05; margin: 22px 0 14px; letter-spacing: -.01em; }
+  .login p { color: var(--hint); margin: 0; max-width: 300px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 17px; font-weight: 500; font-size: 16px; cursor: pointer; }
+  .btn.acc { background: var(--acc); color: var(--acc-ink); }
+  .btn.ghost { background: var(--s1); color: var(--text); }
+  .btn:active { opacity: .85; }
+  .fine { text-align: center; margin-top: 12px; }
+
+  /* home */
+  .hello { font-size: 28px; font-weight: 300; margin: 4px 0 2px; }
+  .section { margin: 30px 0 12px; display: flex; justify-content: space-between; align-items: baseline; }
+  .car { background: var(--s1); border-radius: 18px; padding: 18px; margin-bottom: 10px; }
+  .car-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .car-name { font-size: 19px; font-weight: 500; }
+  .plate { display: inline-block; margin-top: 8px; border: 1px solid var(--dim); border-radius: 6px; padding: 3px 8px;
+    font-family: "Space Mono", monospace; font-size: 13px; letter-spacing: .06em; }
+  .km { text-align: right; }
+  .km b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 22px; color: var(--text); line-height: 1.1; }
+  .order { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); cursor: pointer; }
+  .order-row { display: flex; justify-content: space-between; align-items: center; }
+  .order-title { font-weight: 500; font-size: 16px; }
+  .chip { font-family: "Space Mono", monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    padding: 5px 9px; border-radius: 20px; border: 1px solid var(--dim); color: var(--hint); white-space: nowrap; }
+  .chip.work { border-color: var(--acc); color: var(--acc); }
+  .chip.done { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .bar { height: 3px; background: var(--s2); border-radius: 3px; margin: 14px 0 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--acc); border-radius: 3px; }
+  .order-sub { display: flex; justify-content: space-between; }
+  .order-sub .cur { color: var(--text); font-size: 14px; }
+  .hist { display: flex; justify-content: space-between; align-items: center; padding: 15px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .hist:last-child { border-bottom: 0; }
+
+  /* order */
+  .o-service { font-size: 34px; font-weight: 300; margin: 6px 0 4px; line-height: 1.1; }
+  .o-car { color: var(--hint); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 8px; }
+  .stat { background: var(--s1); border-radius: 14px; padding: 13px 14px; }
+  .stat b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 30px; line-height: 1.15; margin-top: 4px; }
+  .stat b.acc { color: var(--acc); }
+  .stat small { font-family: Poppins; font-size: 13px; color: var(--hint); }
+
+  .tl { margin-top: 26px; }
+  .st { position: relative; padding: 0 0 26px 30px; }
+  .st::before { content: ""; position: absolute; left: 6px; top: 18px; bottom: -2px; width: 1px; background: var(--line); }
+  .st:last-child::before { display: none; }
+  .st.done::before { background: var(--acc); opacity: .5; }
+  .dot { position: absolute; left: 0; top: 4px; width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--dim); background: var(--bg); }
+  .st.done .dot { background: var(--acc); border-color: var(--acc); }
+  .st.cur .dot { border-color: var(--acc); }
+  .st.cur .dot::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--acc); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .st-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .st-name { font-weight: 500; font-size: 16px; }
+  .st.todo .st-name { color: var(--dim); font-weight: 300; }
+  .st.cur .st-name { color: var(--acc); }
+  .st-note { color: var(--hint); font-size: 13px; margin-top: 2px; }
+  .photos { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+  .photos::-webkit-scrollbar { display: none; }
+  .ph { flex: 0 0 auto; width: 96px; height: 96px; border-radius: 12px; position: relative; overflow: hidden; cursor: pointer; }
+  .ph span { position: absolute; left: 7px; bottom: 6px; font-family: "Space Mono", monospace; font-size: 9px; color: rgba(255,255,255,.75); letter-spacing: .05em; }
+
+  /* fake photo surfaces */
+  .g0 { background: radial-gradient(120% 90% at 20% 10%, #5b6b73 0%, #26302f 55%, #121716 100%); }
+  .g1 { background: radial-gradient(100% 80% at 80% 20%, #8a96a0 0%, #34403f 45%, #131817 100%); }
+  .g2 { background: linear-gradient(160deg, #2c3a3f 0%, #1a2423 50%, #0e1312 100%), radial-gradient(60% 40% at 30% 70%, #a9c1c9 0%, transparent 70%); background-blend-mode: screen; }
+  .g3 { background: radial-gradient(90% 70% at 50% 30%, #c3cdd1 0%, #59656a 35%, #1b2221 80%); }
+  .g4 { background: linear-gradient(120deg, #101514 0%, #3a4a51 45%, #dfe8ea 52%, #3a4a51 60%, #101514 100%); }
+  .g5 { background: radial-gradient(120% 100% at 0% 100%, #6f5f4c 0%, #2b2924 50%, #121514 100%); }
+
+  /* viewer */
+  .viewer { position: fixed; inset: 0; background: #000; z-index: 50; display: none; flex-direction: column; }
+  .viewer.on { display: flex; }
+  .v-top { display: flex; justify-content: space-between; align-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
+  .v-close { background: none; border: 0; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: .08em; color: var(--text); cursor: pointer; }
+  .v-img { flex: 1; margin: 0 16px; border-radius: 16px; position: relative; overflow: hidden; touch-action: pan-y; }
+  .v-img span { position: absolute; left: 14px; bottom: 12px; font-family: "Space Mono", monospace; font-size: 11px; color: rgba(255,255,255,.7); }
+  .v-bot { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; }
+  .v-nav { display: flex; gap: 8px; }
+  .v-nav button { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--s1); font-size: 18px; cursor: pointer; }
+  .v-count { font-family: Doto, monospace; font-weight: 600; font-size: 26px; }
+</style>
+</head>
+<body>
+
+<!-- ВХОД -->
+<section class="screen on" id="s-login">
+  <div class="login">
+    <div>
+      <div class="brand">GHOSTWORKS</div>
+      <h1>Ваша машина у нас.<br>Следите за работой онлайн.</h1>
+      <p>Статус заказа, этапы и фото с каждого этапа. Для входа нужен номер телефона, который вы оставили при записи.</p>
+    </div>
+    <div>
+      <button class="btn acc" id="share">Поделиться номером</button>
+      <div class="mono fine">Номер передаёт Telegram, СМС не нужны</div>
+    </div>
+  </div>
+</section>
+
+<!-- ГЛАВНАЯ -->
+<section class="screen" id="s-home">
+  <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono" id="phone"></div></div>
+  <div class="mono" id="greet">Добрый день</div>
+  <div class="hello" id="hello"></div>
+
+  <div class="section"><div class="mono">Мои автомобили</div><div class="mono" id="carsCount"></div></div>
+  <div id="cars"></div>
+
+  <div class="section"><div class="mono">История визитов</div></div>
+  <div id="history"></div>
+</section>
+
+<!-- ЗАКАЗ -->
+<section class="screen" id="s-order">
+  <div class="top"><button class="back" id="backBtn">← НАЗАД</button><div class="mono" id="o-num"></div></div>
+  <div id="o-chip"></div>
+  <div class="o-service" id="o-service"></div>
+  <div class="o-car" id="o-car"></div>
+  <div class="stats">
+    <div class="stat"><span class="mono">Этап</span><b class="acc" id="o-step"></b></div>
+    <div class="stat"><span class="mono">Пробег при приёмке</span><b id="o-km"></b></div>
+  </div>
+  <div class="tl" id="tl"></div>
+</section>
+
+<!-- ПРОСМОТР ФОТО -->
+<div class="viewer" id="viewer">
+  <div class="v-top"><div class="mono" id="v-title"></div><button class="v-close" id="v-close">ЗАКРЫТЬ ✕</button></div>
+  <div class="v-img" id="v-img"><span id="v-name"></span></div>
+  <div class="v-bot"><div class="v-count" id="v-count"></div>
+    <div class="v-nav"><button id="v-prev">‹</button><button id="v-next">›</button></div></div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor('#0c100f'); tg.setBackgroundColor('#0c100f'); } catch (e) {}
+}
+const haptic = t => { try { tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+
+// ---------- услуги и этапы ----------
+const WASH = [
+  ['Приёмка', 'Осмотр и фото при приёмке', true],
+  ['Взяли в работу', 'Машина заехала в бокс', false],
+  ['Мойка, первая фаза', 'Предварительная мойка, бесконтактная химия', true],
+  ['Мойка, вторая фаза', 'Ручная мойка', true],
+  ['Сушка', 'Сушка и продувка', true],
+];
+const POLISH = [...WASH, ['Полировка', 'Полировка кузова', true]];
+const CERAMIC = [...POLISH, ['Керамика', 'Нанесение керамики и располировка', true]];
+const SERVICES = {
+  wash:    { name: 'Мойка', steps: WASH },
+  polish:  { name: 'Полировка', steps: POLISH },
+  ceramic: { name: 'Керамика', steps: CERAMIC },
+  interior:{ name: 'Химчистка салона', steps: [
+    ['Приёмка', 'Осмотр салона и фото', true],
+    ['Пылесосим', 'Сухая уборка салона', true],
+    ['Мойка и чистка', 'Чистка сидений, ковров и пластика', true],
+    ['Обработка', 'Кондиционеры для кожи и пластика', true],
+  ]},
+  lights:  { name: 'Полировка фар', steps: [
+    ['Приёмка', 'Осмотр фар и фото', true],
+    ['Полировка', 'Снятие мутного слоя', true],
+    ['Глянец', 'Финишная полировка', true],
+    ['Бронеплёнка', 'Защитная плёнка на фары', true],
+  ]},
+};
+
+// ---------- демо-данные (в рабочей версии придут из базы) ----------
+const CLIENT = { name: 'Владимир Езерский', phone: '+7 ••• ••• 42 17' };
+const CARS = [
+  { id: 'c1', name: 'Volvo S60', plate: 'А 777 ОР 77' },
+  { id: 'c2', name: 'BMW X5', plate: 'К 128 МН 199' },
+];
+const ORDERS = [
+  { id: 1043, car: 'c1', service: 'ceramic', status: 'work', km: 148320, date: '18 декабря',
+    done: ['09:42', '10:05', '10:31', '11:12', '11:48', '14:20'] },          // идёт этап 7: керамика
+  { id: 1047, car: 'c2', service: 'lights', status: 'wait', km: 63540, date: '20 декабря, 11:00', done: [] },
+  { id: 1012, car: 'c1', service: 'wash', status: 'done', km: 146900, date: '2 ноября',
+    done: ['12:10', '12:20', '12:44', '13:15', '13:40'] },
+  { id: 987, car: 'c2', service: 'interior', status: 'done', km: 61210, date: '14 октября',
+    done: ['10:00', '10:40', '12:05', '13:30'] },
+];
+const STATUS = { wait: ['Записан', ''], work: ['В работе', 'work'], done: ['Готово', 'done'] };
+
+// фото: в прототипе вместо снимков цветные заглушки
+let seed = 7;
+const rnd = n => { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); };
+ORDERS.forEach(o => {
+  o.photos = SERVICES[o.service].steps.map((s, i) =>
+    s[2] && i < o.done.length ? [...Array(2 + rnd(3))].map(() => ({ g: 'g' + rnd(6), n: 'IMG_' + (4000 + rnd(5999)) })) : []);
+});
+
+// ---------- утилиты ----------
+const $ = id => document.getElementById(id);
+const fmtKm = n => n.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+const carById = id => CARS.find(c => c.id === id);
+const chip = s => '<span class="chip ' + STATUS[s][1] + '">' + STATUS[s][0] + '</span>';
+function progress(o) {
+  const total = SERVICES[o.service].steps.length;
+  const n = o.status === 'done' ? total : o.done.length;
+  return { n, total, pct: o.status === 'wait' ? 0 : Math.round((o.status === 'done' ? total : n + .5) / total * 100) };
+}
+
+// ---------- экраны ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  window.scrollTo(0, 0);
+  if (tg && tg.BackButton) id === 'order' ? tg.BackButton.show() : tg.BackButton.hide();
+}
+
+function renderHome() {
+  const tgName = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name;
+  $('hello').textContent = tgName || CLIENT.name.split(' ')[0];
+  const h = new Date().getHours();
+  $('greet').textContent = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+  $('phone').textContent = CLIENT.phone;
+  $('carsCount').textContent = CARS.length;
+  $('cars').innerHTML = CARS.map(c => {
+    const o = ORDERS.find(x => x.car === c.id && x.status !== 'done');
+    const last = ORDERS.find(x => x.car === c.id);
+    let orderHtml = '';
+    if (o) {
+      const p = progress(o), steps = SERVICES[o.service].steps;
+      const cur = o.status === 'work' ? steps[o.done.length][0] : o.date;
+      orderHtml = '<div class="order" data-o="' + o.id + '">' +
+        '<div class="order-row"><div class="order-title">' + SERVICES[o.service].name + '</div>' + chip(o.status) + '</div>' +
+        '<div class="bar"><i style="width:' + p.pct + '%"></i></div>' +
+        '<div class="order-sub"><span class="cur">' + (o.status === 'work' ? 'Сейчас: ' : 'Запись на ') + cur + '</span>' +
+        '<span class="mono">' + (o.status === 'work' ? (p.n + 1) + ' / ' + p.total : '') + ' →</span></div></div>';
+    }
+    return '<div class="car"><div class="car-head"><div><div class="car-name">' + c.name + '</div>' +
+      '<div class="plate">' + c.plate + '</div></div>' +
+      '<div class="km"><span class="mono">Пробег</span><b>' + fmtKm(last.km) + '</b></div></div>' + orderHtml + '</div>';
+  }).join('');
+  $('history').innerHTML = ORDERS.filter(o => o.status === 'done').map(o =>
+    '<div class="hist" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div>' +
+    '<div class="mono">' + carById(o.car).name + ' · ' + o.date + '</div></div>' + chip('done') + '</div>').join('');
+  document.querySelectorAll('[data-o]').forEach(el => el.onclick = () => { haptic('light'); location.hash = 'order/' + el.dataset.o; });
+}
+
+function renderOrder(id) {
+  const o = ORDERS.find(x => x.id == id); if (!o) return (location.hash = 'home');
+  const svc = SERVICES[o.service], car = carById(o.car), p = progress(o);
+  $('o-num').textContent = 'Заказ № ' + o.id;
+  $('o-chip').innerHTML = chip(o.status);
+  $('o-service').textContent = svc.name;
+  $('o-car').textContent = car.name + ' · ' + car.plate + ' · ' + o.date;
+  $('o-step').innerHTML = o.status === 'wait' ? '0 / ' + p.total : (o.status === 'done' ? p.total : p.n + 1) + ' / ' + p.total;
+  $('o-km').textContent = fmtKm(o.km);
+  $('tl').innerHTML = svc.steps.map((s, i) => {
+    const state = o.status === 'done' || i < o.done.length ? 'done' : (o.status === 'work' && i === o.done.length ? 'cur' : 'todo');
+    const time = state === 'done' ? o.done[i] : state === 'cur' ? 'сейчас' : '';
+    const ph = o.photos[i].map((f, k) =>
+      '<div class="ph ' + f.g + '" data-s="' + i + '" data-k="' + k + '"><span>' + f.n + '</span></div>').join('');
+    return '<div class="st ' + state + '"><div class="dot"></div>' +
+      '<div class="st-head"><div class="st-name">' + s[0] + '</div><div class="mono">' + time + '</div></div>' +
+      (state !== 'todo' ? '<div class="st-note">' + s[1] + (state === 'cur' && s[2] ? '. Фото появятся после этапа' : '') + '</div>' : '') +
+      (ph ? '<div class="photos">' + ph + '</div>' : '') + '</div>';
+  }).join('');
+  document.querySelectorAll('.ph').forEach(el => el.onclick = () => openViewer(o, +el.dataset.s, +el.dataset.k));
+}
+
+// ---------- просмотр фото ----------
+let vList = [], vIdx = 0, vTitle = '';
+function openViewer(o, step, k) {
+  vList = o.photos[step]; vIdx = k; vTitle = SERVICES[o.service].steps[step][0];
+  $('viewer').classList.add('on'); haptic('light'); paintViewer();
+}
+function paintViewer() {
+  const f = vList[vIdx];
+  $('v-img').className = 'v-img ' + f.g;
+  $('v-name').textContent = f.n + '.JPG';
+  $('v-title').textContent = vTitle;
+  $('v-count').textContent = (vIdx + 1) + '/' + vList.length;
+}
+const step = d => { vIdx = (vIdx + d + vList.length) % vList.length; haptic('light'); paintViewer(); };
+$('v-prev').onclick = () => step(-1);
+$('v-next').onclick = () => step(1);
+$('v-close').onclick = () => $('viewer').classList.remove('on');
+let tx = null;
+$('v-img').addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
+$('v-img').addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); tx = null; });
+
+// ---------- навигация ----------
+function route() {
+  $('viewer').classList.remove('on');
+  const h = location.hash.slice(1);
+  if (h.startsWith('order/')) { renderOrder(h.split('/')[1]); show('order'); }
+  else if (h === 'home') { renderHome(); show('home'); }
+  else show('login');
+}
+$('backBtn').onclick = () => { location.hash = 'home'; };
+if (tg && tg.BackButton) tg.BackButton.onClick(() => {
+  if ($('viewer').classList.contains('on')) $('viewer').classList.remove('on'); else location.hash = 'home';
+});
+$('share').onclick = () => {
+  haptic('medium');
+  // В рабочей версии здесь tg.requestContact(): Telegram покажет окно «Поделиться номером»,
+  // номер уйдёт на сервер и по нему найдутся машины клиента. В прототипе сразу пускаем внутрь.
+  location.hash = 'home';
+};
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
