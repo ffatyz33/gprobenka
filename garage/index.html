@@ -275,6 +275,18 @@
   .kv span:first-child { color: var(--hint); }
   .sheet .kvs { margin-bottom: 20px; }
 
+  /* старт */
+  .start { min-height: 100vh; display: flex; flex-direction: column; padding: 48px 0 calc(24px + env(safe-area-inset-bottom)); }
+  .start h1 { font-weight: 300; font-size: 36px; line-height: 1.1; margin: 22px 0 10px; }
+  .start .lead { color: var(--hint); margin: 0 0 28px; }
+  .choice { display: block; width: 100%; text-align: left; background: var(--s1); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin-bottom: 10px; cursor: pointer; }
+  .choice .row { align-items: flex-start; }
+  .choice-title { font-size: 22px; font-weight: 500; }
+  .choice .sub { margin-top: 6px; }
+  .choice.main { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .choice.main .sub, .choice.main .mono { color: rgba(12,16,15,.6); }
+  .soon { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
   /* регистрация */
   .ob { min-height: 100vh; display: flex; flex-direction: column; padding: 20px 0 calc(20px + env(safe-area-inset-bottom)); }
   .ob-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
@@ -308,18 +320,44 @@
 </head>
 <body>
 
+<!-- СТАРТ: ВЫБОР ВЕРСИИ -->
+<section class="screen" id="s-start">
+  <div class="start">
+    <div class="brand">GHOSTWORKS</div>
+    <h1>Какую версию открыть?</h1>
+    <p class="lead">Тест можно смотреть сколько угодно, данные в нём выдуманные</p>
+    <button class="choice press" data-mode="test"><div class="row"><span class="choice-title">Тест</span><span class="mono">Демо</span></div>
+      <div class="sub">Прототип с примерами: Volvo на керамике, этапы с фото, запись, чат, обслуживание</div></button>
+    <button class="choice main press" data-mode="full"><div class="row"><span class="choice-title">Полноценное приложение</span><span class="mono">Рабочая</span></div>
+      <div class="sub">Настоящие клиенты, машины и заказы</div></button>
+  </div>
+</section>
+
+<!-- ПОЛНОЦЕННАЯ ВЕРСИЯ (пока пусто) -->
+<section class="screen" id="s-full">
+  <div class="start">
+    <div><button class="back press" data-home>← НАЗАД</button></div>
+    <div class="soon">
+      <div class="mono">Полноценное приложение</div>
+      <h1>В разработке</h1>
+      <p class="lead">Здесь появится рабочая версия с общей базой клиентов. Пока можно посмотреть тест.</p>
+      <button class="btn ghost press" data-mode="test">Открыть тест</button>
+    </div>
+  </div>
+</section>
+
 <!-- ВХОД -->
 <section class="screen" id="s-login">
   <div class="login">
     <div>
-      <div class="brand">GHOSTWORKS</div>
+      <div class="row"><div class="brand">GHOSTWORKS</div><button class="back press" data-home>← ВЫБОР ВЕРСИИ</button></div>
       <h1>Ваша машина у нас.<br>Следите за работой онлайн.</h1>
       <p>Статус заказа, этапы и фото с каждого этапа. Для входа нужен номер телефона, который вы оставили при записи.</p>
     </div>
     <div>
       <button class="btn acc press" id="share">Поделиться номером</button>
       <div class="mono fine">Номер передаёт Telegram, СМС не нужны</div>
-      <button class="link press" id="demoLink" style="display:block;margin:18px auto 0;color:var(--hint)">Посмотреть демо без регистрации</button>
+      <button class="link press" id="demoLink" style="display:block;margin:18px auto 0;color:var(--hint)">Пропустить регистрацию</button>
     </div>
   </div>
 </section>
@@ -941,16 +979,17 @@ function renderLoyalty() {
 }
 $('logout').onclick = () => {
   haptic('medium');
-  openSheet('<h3>Выйти из аккаунта?</h3><p>Ваши данные на этом устройстве будут удалены, регистрацию придётся пройти заново</p>' +
+  openSheet('<h3>Выйти из теста?</h3><p>Вернёмся к выбору версии, тест начнётся заново</p>' +
     '<button class="btn acc press" id="sheetYes">Выйти</button><button class="btn ghost press" id="sheetNo">Отмена</button>');
-  $('sheetYes').onclick = () => { store.del(KEYS); user = null; useDemo(); Object.assign(ob, { step: 0, first: '', last: '', phone: '', name: '', plate: '', km: '', last_: {} }); location.hash = 'login'; };
+  $('sheetYes').onclick = () => { useDemo(); Object.assign(ob, JSON.parse(JSON.stringify(OB_DEFAULT))); location.hash = ''; };
   $('sheetNo').onclick = closeSheet;
 };
 
 
 // ---------- регистрация ----------
 // В рабочей версии этот шаг увидит только новый клиент, у которого номера ещё нет в базе.
-const ob = { step: 0, first: '', last: '', phone: '', name: '', plate: '', engine: 'petrol', timing: 'unknown', km: '', last_: {} };
+const OB_DEFAULT = { step: 0, first: '', last: '', phone: '', name: 'Volvo S60', plate: 'Т 172 СО 797', engine: 'petrol', timing: 'belt', km: '148 320', last_: {} };
+const ob = JSON.parse(JSON.stringify(OB_DEFAULT));
 const OB_STEPS = 4;
 function obPills(key, opts) {
   return '<div class="pills">' + opts.map(([v, t]) => '<button class="pill press' + (ob[key] === v ? ' on' : '') + '" data-ob="' + key + '" data-v="' + v + '">' + t + '</button>').join('') + '</div>';
@@ -1016,17 +1055,12 @@ function validOb() {
 $('obNext').onclick = () => {
   saveOb();
   if (ob.step < OB_STEPS - 1) { ob.step++; haptic('light'); renderOb(); window.scrollTo(0, 0); return; }
-  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const c = { id: 'c1', name: ob.name, plate: ob.plate.toUpperCase(), g: 'g3', engine: ob.engine, timing: ob.timing,
-    km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {} };
+  // тест: данные регистрации подставляются в демо-машину и нигде не сохраняются
+  CLIENT.first = ob.first; CLIENT.last = ob.last; if (ob.phone) CLIENT.phone = ob.phone;
+  const c = CARS[0];
+  Object.assign(c, { name: ob.name, plate: ob.plate.toUpperCase(), engine: ob.engine, timing: ob.timing, km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {} });
   maintFor(c).forEach(m => { const v = ob.last_[m.k] || {}; c.maint[m.k] = Object.keys(v).length ? v : { unknown: true }; });
-  user = {
-    client: { first: ob.first, last: ob.last, phone: ob.phone || 'номер не указан', tgId: tgUser ? tgUser.id : null, since: Date.now() },
-    cars: [c], orders: [],
-    loyalty: { points: 0, visits: 0, num: String(tgUser ? tgUser.id : Date.now()).slice(-8).replace(/(\d{4})(\d{4})/, '$1 $2') },
-  };
-  useUser(); persist();
-  notify('success'); location.hash = 'tab/car';
+  carSel = c.id; notify('success'); location.hash = 'tab/car';
 };
 $('obBack').onclick = () => { if (ob.step) { saveOb(); ob.step--; haptic('light'); renderOb(true); } };
 
@@ -1125,6 +1159,9 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { haptic('light'); location.hash = g.dataset.go; return; }
   const c = e.target.closest('[data-car]'); if (c) { if (carSel !== c.dataset.car) { carSel = c.dataset.car; haptic('light'); renderCar(); show('car', 'fade'); } return; }
   const t = e.target.closest('[data-tab]'); if (t) { if (current !== t.dataset.tab) { haptic('light'); location.hash = 'tab/' + t.dataset.tab; } return; }
+  const md = e.target.closest('[data-mode]');
+  if (md) { haptic('medium'); if (md.dataset.mode === 'test') { useDemo(); location.hash = 'login'; } else location.hash = 'full'; return; }
+  if (e.target.closest('[data-home]')) { haptic('light'); location.hash = ''; return; }
   if (e.target.closest('[data-back]')) goBack();
 });
 function goBack() { location.hash = backTo || 'tab/' + lastTab; }
@@ -1158,7 +1195,7 @@ function show(id, dir) {
   window.scrollTo(0, 0);
   const isTab = TABS.includes(id);
   document.body.classList.toggle('pushed', !isTab);
-  if (id === 'onboard') document.body.classList.add('pushed');
+  if (['onboard', 'start', 'full', 'login'].includes(id)) document.body.classList.add('pushed');
   $('tabbar').classList.toggle('hide', !isTab);
   $('composer').classList.toggle('hide', id !== 'chat');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
@@ -1167,14 +1204,14 @@ function show(id, dir) {
   });
   document.querySelectorAll('#s-' + id + ' .bar i, #s-' + id + ' .mt-bar i').forEach(b => requestAnimationFrame(() => requestAnimationFrame(() => b.style.width = b.dataset.w + '%')));
   document.querySelectorAll('#s-' + id + ' [data-count]').forEach(countUp);
-  if (tg && tg.BackButton) (isTab || id === 'login' || id === 'onboard') ? tg.BackButton.hide() : tg.BackButton.show();
+  if (tg && tg.BackButton) (isTab || ['start', 'full', 'login', 'onboard'].includes(id)) ? tg.BackButton.hide() : tg.BackButton.show();
 }
-const depth = p => p === 'login' ? 0 : p === 'onboard' ? .5 : TABS.includes(p) ? 1 : p === 'order' && SUBS[current] ? 3 : 2;
+const depth = p => p === 'start' ? -1 : p === 'full' ? 0 : p === 'login' ? 0 : p === 'onboard' ? .5 : TABS.includes(p) ? 1 : p === 'order' && SUBS[current] ? 3 : 2;
 function route() {
   $('viewer').classList.remove('on', 'shown'); closeSheet();
   const h = location.hash.slice(1), parts = h.split('/');
-  let page = parts[0] === 'tab' ? parts[1] : parts[0] || 'login';
-  if (!$('s-' + page)) page = 'login';
+  let page = parts[0] === 'tab' ? parts[1] : parts[0] || 'start';
+  if (!$('s-' + page)) page = 'start';
   if (page === 'order' && !renderOrder(parts[1])) { location.hash = 'tab/' + lastTab; return; }
   if (page === 'car') renderCar();
   if (page === 'work') renderWork();
@@ -1185,7 +1222,7 @@ function route() {
   if (page === 'loyalty') renderLoyalty();
   if (page === 'onboard') renderOb();
   // куда ведёт «назад»
-  if (TABS.includes(page) || page === 'login' || page === 'onboard') backTo = null;
+  if (TABS.includes(page) || ['start', 'full', 'login', 'onboard'].includes(page)) backTo = null;
   else if (SUBS[page]) backTo = SUBS[page];
   else if (page === 'order' || page === 'book') backTo = SUBS[current] ? current : (TABS.includes(current) ? 'tab/' + current : backTo);
   let dir = '';
@@ -1214,11 +1251,9 @@ $('share').onclick = () => {
 $('demoLink').onclick = () => { useDemo(); location.hash = 'tab/car'; };
 if (tg && tg.BackButton) tg.BackButton.onClick(() => { if ($('viewer').classList.contains('on')) closeViewer(); else goBack(); });
 window.addEventListener('hashchange', route);
-(async () => {
-  if (await loadUser()) { useUser(); if (!location.hash || location.hash === '#login' || location.hash === '#onboard') { location.hash = 'tab/car'; return; } }
-  else if (location.hash && location.hash !== '#login' && location.hash !== '#onboard') useDemo();
-  route();
-})();
+useDemo();
+if (location.hash && !['#login', '#onboard', '#full'].includes(location.hash) && !location.hash.startsWith('#tab') && !location.hash.startsWith('#order')) location.hash = '';
+route();
 </script>
 </body>
 </html>
