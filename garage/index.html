@@ -88,6 +88,11 @@
   .pill.on { border-color: var(--acc); color: var(--acc); }
   .hero { height: 220px; border-radius: 22px; position: relative; overflow: hidden; }
   .hero .label { position: absolute; left: 14px; bottom: 14px; }
+  .hero.photo { background: radial-gradient(70% 85% at 50% 32%, #3a443f 0%, #1e2522 55%, #131917 100%); }
+  .hero.photo::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 30px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(12px); }
+  .hero img { position: absolute; left: 4%; right: 4%; width: 92%; bottom: 22px; z-index: 1; animation: carIn 1s var(--soft) both .1s; }
+  @keyframes carIn { from { opacity: 0; transform: translateX(-24px) scale(.96); } }
+  .hero.photo .plate { z-index: 2; top: 14px; bottom: auto; }
   .hero .plate { position: absolute; right: 14px; bottom: 12px; background: rgba(12,16,15,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 0; }
   .car-title { font-size: 30px; font-weight: 300; margin: 18px 0 0; }
   .plate { display: inline-block; margin-top: 8px; border: 1px solid var(--dim); border-radius: 6px; padding: 3px 8px;
@@ -494,7 +499,7 @@ const SERVICES = {
 function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d.getTime(); }
 const CLIENT = { first: 'Владимир', last: 'Езерский', phone: '+7 916 000 42 17' };
 const CARS = [
-  { id: 'c1', name: 'Volvo S60', plate: 'А 777 ОР 77', g: 'g3', km: 148320, engine: 'petrol', timing: 'belt', kmUpdated: daysAgo(34),
+  { id: 'c1', name: 'Volvo S60', plate: 'Т 172 СО 797', g: 'g3', img: 'volvo.webp', km: 148320, engine: 'petrol', timing: 'belt', kmUpdated: daysAgo(34),
     lastTo: { day: '12 сентября', year: '2026', km: 141050 },
     maint: { oil: { km: 141050, date: '2026-09' }, air: { km: 128000 }, cabin: { km: 141050, date: '2026-09' }, brake: { date: '2024-09' },
       pads: { km: 141050 }, plugs: { km: 120000 }, coolant: { unknown: true }, atf: { km: 100000 }, belt: { km: 90000, date: '2022-05' } } },
@@ -640,7 +645,7 @@ function renderCar() {
   const c = carById(carSel);
   const active = ORDERS.find(o => o.car === c.id && o.status === 'work');
   const booked = ORDERS.find(o => o.car === c.id && o.status === 'wait');
-  let html = '<div class="hero ' + c.g + '"><span class="mono label">Фото авто</span><span class="plate">' + esc(c.plate) + '</span></div>' +
+  let html = '<div class="hero ' + (c.img ? 'photo' : c.g) + '">' + (c.img ? '<img src="' + c.img + '" alt="">' : '<span class="mono label">Фото авто</span>') + '<span class="plate">' + esc(c.plate) + '</span></div>' +
     '<div class="car-title">' + esc(c.name) + '</div>' +
     '<div class="grid2"><div class="stat press" id="kmStat" style="cursor:pointer"><span class="mono">Пробег, км</span><b data-count="' + c.km + '">0</b></div>' +
     '<div class="stat"><span class="mono">Последнее ТО</span>' + toHtml(c) + '</div></div>';
@@ -876,7 +881,7 @@ $('logout').onclick = () => {
 
 // ---------- регистрация ----------
 // В рабочей версии этот шаг увидит только новый клиент, у которого номера ещё нет в базе.
-const ob = { step: 0, first: '', last: '', name: 'Volvo S60', plate: 'А 777 ОР 77', engine: 'petrol', timing: 'belt', km: '148 320', last_: {} };
+const ob = { step: 0, first: '', last: '', name: 'Volvo S60', plate: 'Т 172 СО 797', engine: 'petrol', timing: 'belt', km: '148 320', last_: {} };
 const OB_STEPS = 4;
 function obPills(key, opts) {
   return '<div class="pills">' + opts.map(([v, t]) => '<button class="pill press' + (ob[key] === v ? ' on' : '') + '" data-ob="' + key + '" data-v="' + v + '">' + t + '</button>').join('') + '</div>';
