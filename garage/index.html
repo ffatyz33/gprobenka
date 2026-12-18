@@ -21,76 +21,105 @@
     --acc-ink: #0c100f;
     --spring: linear(0, 0.033, 0.116, 0.23, 0.36, 0.492, 0.618, 0.731, 0.829, 0.91, 0.973, 1.02, 1.052, 1.072, 1.081, 1.083, 1.08, 1.072, 1.062, 1.051, 1.04, 1.03, 1.021, 1.013, 1.006, 1.001, 0.998, 0.995, 0.994, 0.993, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 1);
     --soft: linear(0, 0.024, 0.084, 0.165, 0.257, 0.352, 0.445, 0.532, 0.612, 0.683, 0.745, 0.798, 0.842, 0.88, 0.91, 0.934, 0.954, 0.969, 0.98, 0.989, 0.995, 1, 1.003, 1.005, 1.006, 1.006, 1.006, 1.006, 1.006, 1.005, 1.004, 1.004, 1.003, 1.003, 1.002, 1.002, 1);
+    --tabh: calc(64px + env(safe-area-inset-bottom));
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  html, body { margin: 0; background: var(--bg); color: var(--text); overflow-x: hidden; }
   body { font-family: Poppins, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.4;
-    padding: 0 16px calc(32px + env(safe-area-inset-bottom)); user-select: none; -webkit-font-smoothing: antialiased; }
-  button { font: inherit; color: inherit; }
+    padding: 0 16px calc(var(--tabh) + 28px); user-select: none; -webkit-font-smoothing: antialiased; }
+  body.pushed { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  button, input, textarea { font: inherit; color: inherit; }
+  input, textarea { user-select: text; }
   .mono { font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--hint); }
-  .dig { font-family: Doto, monospace; font-weight: 600; }
-  html, body { overflow-x: hidden; }
+
+  /* экраны и анимации */
   .screen { display: none; }
   .screen.on { display: block; }
   .screen.fwd { animation: pushIn .65s var(--soft) both; }
   .screen.bwd { animation: popIn .65s var(--soft) both; }
+  .screen.fade { animation: fadeIn .45s var(--soft) both; }
   @keyframes pushIn { from { opacity: 0; transform: translateX(26%); } }
   @keyframes popIn { from { opacity: 0; transform: translateX(-16%); } }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(.985); } }
   .stag { animation: rise .8s var(--spring) both; animation-delay: calc(var(--i, 0) * 45ms + 60ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(22px) scale(.96); } }
   .pop { animation: pop .7s var(--spring) both; animation-delay: .25s; }
   @keyframes pop { from { opacity: 0; transform: scale(.5); } }
-  .press { transition: transform .6s var(--spring), opacity .3s; }
+  .press { transition: transform .6s var(--spring), opacity .3s, background .25s, border-color .25s, color .25s; }
   .press.down { transform: scale(.965); transition: transform .14s cubic-bezier(.3,0,.5,1); }
-  .btn.press.down { transform: scale(.975); }
 
-  /* top bar */
+  /* шапка */
   .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
   .brand { font-family: "Space Mono", monospace; font-size: 13px; letter-spacing: .22em; }
   .back { background: none; border: 0; padding: 4px 0; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: .08em; color: var(--hint); cursor: pointer; }
+  .h1 { font-size: 30px; font-weight: 300; margin: 0 0 4px; line-height: 1.1; }
+  .section { margin: 28px 0 12px; display: flex; justify-content: space-between; align-items: baseline; }
 
-  /* login */
+  /* кнопки */
+  .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 17px; font-weight: 500; font-size: 16px; cursor: pointer; text-align: center; }
+  .btn.acc { background: var(--acc); color: var(--acc-ink); }
+  .btn.ghost { background: var(--s1); color: var(--text); }
+  .btn:disabled { background: var(--s2); color: var(--dim); }
+
+  /* вход */
   .login { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 0 24px; }
   .login h1 { font-weight: 300; font-size: 40px; line-height: 1.05; margin: 22px 0 14px; letter-spacing: -.01em; }
   .login p { color: var(--hint); margin: 0; max-width: 300px; }
-  .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 17px; font-weight: 500; font-size: 16px; cursor: pointer; }
-  .btn.acc { background: var(--acc); color: var(--acc-ink); }
-  .btn.ghost { background: var(--s1); color: var(--text); }
-    .fine { text-align: center; margin-top: 12px; }
+  .fine { text-align: center; margin-top: 12px; }
 
-  /* home */
-  .hello { font-size: 28px; font-weight: 300; margin: 4px 0 2px; }
-  .section { margin: 30px 0 12px; display: flex; justify-content: space-between; align-items: baseline; }
-  .car { background: var(--s1); border-radius: 18px; padding: 18px; margin-bottom: 10px; }
-  .car-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .car-name { font-size: 19px; font-weight: 500; }
+  /* таб-бар */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--tabh); padding-bottom: env(safe-area-inset-bottom);
+    display: flex; background: rgba(12,16,15,.82); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border-top: 1px solid var(--line); z-index: 30; transition: transform .5s var(--soft); }
+  .tabbar.hide { transform: translateY(110%); }
+  .tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0; }
+  .tab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .6s var(--spring); }
+  .tab span { font-family: "Space Mono", monospace; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+  .tab.on { color: var(--acc); }
+  .tab.on svg { transform: translateY(-2px) scale(1.1); }
+  .badge { position: absolute; top: 8px; left: 50%; margin-left: 8px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--acc); color: var(--acc-ink);
+    font-family: "Space Mono", monospace; font-size: 10px; font-style: normal; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+  .badge.on { display: flex; animation: pop .6s var(--spring); }
+
+  /* моё авто */
+  .switch { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+  .switch::-webkit-scrollbar { display: none; }
+  .pill { flex: 0 0 auto; border: 1px solid var(--line); background: none; border-radius: 20px; padding: 7px 14px; font-size: 14px; color: var(--hint); cursor: pointer; }
+  .pill.on { border-color: var(--acc); color: var(--acc); }
+  .hero { height: 220px; border-radius: 22px; position: relative; overflow: hidden; }
+  .hero .label { position: absolute; left: 14px; bottom: 14px; }
+  .hero .plate { position: absolute; right: 14px; bottom: 12px; background: rgba(12,16,15,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 0; }
+  .car-title { font-size: 30px; font-weight: 300; margin: 18px 0 0; }
   .plate { display: inline-block; margin-top: 8px; border: 1px solid var(--dim); border-radius: 6px; padding: 3px 8px;
     font-family: "Space Mono", monospace; font-size: 13px; letter-spacing: .06em; }
-  .km { text-align: right; }
-  .km b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 22px; color: var(--text); line-height: 1.1; }
-  .order { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); cursor: pointer; }
-  .order-row { display: flex; justify-content: space-between; align-items: center; }
-  .order-title { font-weight: 500; font-size: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .stat { background: var(--s1); border-radius: 14px; padding: 13px 14px; }
+  .stat b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 28px; line-height: 1.15; margin-top: 4px; }
+  .stat b.acc { color: var(--acc); }
+  .stat small { display: block; font-size: 13px; color: var(--hint); margin-top: 2px; }
+  .status { margin-top: 12px; background: var(--s1); border-radius: 18px; padding: 16px 18px; cursor: pointer; border: 1px solid transparent; }
+  .status.live { border-color: rgba(212,255,26,.35); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .t-strong { font-weight: 500; font-size: 16px; }
   .chip { font-family: "Space Mono", monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
-    padding: 5px 9px; border-radius: 20px; border: 1px solid var(--dim); color: var(--hint); white-space: nowrap; }
+    padding: 5px 9px; border-radius: 20px; border: 1px solid var(--dim); color: var(--hint); white-space: nowrap; display: inline-block; }
   .chip.work { border-color: var(--acc); color: var(--acc); }
   .chip.done { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
   .bar { height: 3px; background: var(--s2); border-radius: 3px; margin: 14px 0 8px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 3px; transition: width 1.2s var(--spring) .2s; }
-  .order-sub { display: flex; justify-content: space-between; }
-  .order-sub .cur { color: var(--text); font-size: 14px; }
-  .hist { display: flex; justify-content: space-between; align-items: center; padding: 15px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
-  .hist:last-child { border-bottom: 0; }
+  .sub { color: var(--hint); font-size: 14px; }
+  .sub.cur { color: var(--text); }
 
-  /* order */
+  /* машины в работе */
+  .card { background: var(--s1); border-radius: 18px; padding: 18px; margin-bottom: 10px; cursor: pointer; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .svc { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--s1); border-radius: 16px; padding: 16px 18px; margin-bottom: 8px; cursor: pointer; }
+  .svc-name { font-weight: 500; font-size: 16px; }
+  .svc-arrow { font-family: "Space Mono", monospace; color: var(--hint); }
+  .demo { display: block; margin: 26px auto 0; background: none; border: 1px dashed var(--dim); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+
+  /* заказ */
   .o-service { font-size: 34px; font-weight: 300; margin: 6px 0 4px; line-height: 1.1; }
-  .o-car { color: var(--hint); }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 8px; }
-  .stat { background: var(--s1); border-radius: 14px; padding: 13px 14px; }
-  .stat b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 30px; line-height: 1.15; margin-top: 4px; }
-  .stat b.acc { color: var(--acc); }
-  .stat small { font-family: Poppins; font-size: 13px; color: var(--hint); }
-
   .tl { margin-top: 26px; }
   .st { position: relative; padding: 0 0 26px 30px; }
   .st::before { content: ""; position: absolute; left: 6px; top: 18px; bottom: -2px; width: 1px; background: var(--line); }
@@ -109,9 +138,9 @@
   .photos { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
   .photos::-webkit-scrollbar { display: none; }
   .ph { flex: 0 0 auto; width: 96px; height: 96px; border-radius: 12px; position: relative; overflow: hidden; cursor: pointer; }
-  .ph span { position: absolute; left: 7px; bottom: 6px; font-family: "Space Mono", monospace; font-size: 9px; color: rgba(255,255,255,.75); letter-spacing: .05em; }
+  .ph span, .v-img span { position: absolute; left: 7px; bottom: 6px; font-family: "Space Mono", monospace; font-size: 9px; color: rgba(255,255,255,.75); letter-spacing: .05em; }
 
-  /* fake photo surfaces */
+  /* заглушки фото */
   .g0 { background: radial-gradient(120% 90% at 20% 10%, #5b6b73 0%, #26302f 55%, #121716 100%); }
   .g1 { background: radial-gradient(100% 80% at 80% 20%, #8a96a0 0%, #34403f 45%, #131817 100%); }
   .g2 { background: linear-gradient(160deg, #2c3a3f 0%, #1a2423 50%, #0e1312 100%), radial-gradient(60% 40% at 30% 70%, #a9c1c9 0%, transparent 70%); background-blend-mode: screen; }
@@ -119,7 +148,87 @@
   .g4 { background: linear-gradient(120deg, #101514 0%, #3a4a51 45%, #dfe8ea 52%, #3a4a51 60%, #101514 100%); }
   .g5 { background: radial-gradient(120% 100% at 0% 100%, #6f5f4c 0%, #2b2924 50%, #121514 100%); }
 
-  /* viewer */
+  /* запись */
+  .opts { display: grid; gap: 8px; }
+  .opt { text-align: left; background: var(--s1); border: 1px solid transparent; border-radius: 14px; padding: 14px 16px; cursor: pointer; }
+  .opt.on { border-color: var(--acc); }
+  .opt .t-strong { font-size: 15px; }
+  .field { width: 100%; background: var(--s1); border: 1px solid transparent; border-radius: 14px; padding: 15px 16px; font-size: 16px; outline: none; }
+  .field:focus { border-color: var(--dim); }
+  .field::placeholder { color: var(--dim); }
+  .days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+  .days::-webkit-scrollbar { display: none; }
+  .day { flex: 0 0 58px; height: 72px; border-radius: 14px; background: var(--s1); border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+  .day b { font-family: Doto, monospace; font-weight: 600; font-size: 24px; line-height: 1; }
+  .day.on { border-color: var(--acc); color: var(--acc); }
+  .day.on .mono { color: var(--acc); }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .slot { background: var(--s1); border: 1px solid transparent; border-radius: 12px; padding: 12px 0; text-align: center; font-family: "Space Mono", monospace; font-size: 13px; cursor: pointer; }
+  .slot.on { border-color: var(--acc); color: var(--acc); }
+  .slot:disabled { color: var(--dim); text-decoration: line-through; cursor: default; }
+  .sticky { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); margin-top: 26px; z-index: 5; }
+  body:not(.pushed) .sticky { bottom: calc(var(--tabh) + 12px); }
+  .summary { text-align: center; margin-top: 10px; min-height: 16px; }
+
+  /* нижний лист */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,0); z-index: 60; display: none; transition: background .35s; }
+  .sheet-bg.on { display: block; }
+  .sheet-bg.shown { background: rgba(0,0,0,.6); }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--s1); border-radius: 24px 24px 0 0; padding: 26px 20px calc(20px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .6s var(--soft); z-index: 61; }
+  .sheet.shown { transform: none; }
+  .check { width: 72px; height: 72px; margin: 6px auto 16px; display: block; }
+  .check circle { stroke: var(--acc); stroke-width: 2; fill: none; stroke-dasharray: 220; stroke-dashoffset: 220; }
+  .check path { stroke: var(--acc); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; }
+  .sheet.shown .check circle { transition: stroke-dashoffset .8s var(--soft) .2s; stroke-dashoffset: 0; }
+  .sheet.shown .check path { transition: stroke-dashoffset .5s var(--soft) .7s; stroke-dashoffset: 0; }
+  .sheet h3 { text-align: center; font-weight: 500; font-size: 22px; margin: 0 0 6px; }
+  .sheet p { text-align: center; color: var(--hint); margin: 0 0 22px; }
+  .sheet .btn + .btn { margin-top: 8px; }
+
+  /* чат */
+  #s-chat { padding-bottom: 70px; }
+  .msgs { display: flex; flex-direction: column; gap: 6px; }
+  .msg { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 15px; animation: msgIn .55s var(--spring) both; transform-origin: bottom left; user-select: text; }
+  .msg.them { background: var(--s1); align-self: flex-start; border-bottom-left-radius: 6px; }
+  .msg.me { background: var(--acc); color: var(--acc-ink); align-self: flex-end; border-bottom-right-radius: 6px; transform-origin: bottom right; }
+  .msg .time { display: block; font-family: "Space Mono", monospace; font-size: 9px; opacity: .55; margin-top: 3px; text-align: right; }
+  @keyframes msgIn { from { opacity: 0; transform: scale(.6) translateY(10px); } }
+  .typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--hint); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+  .day-sep { text-align: center; margin: 4px 0 8px; }
+  .composer { position: fixed; left: 0; right: 0; bottom: var(--tabh); padding: 8px 12px; display: flex; gap: 8px; align-items: flex-end;
+    background: rgba(12,16,15,.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); z-index: 29; transition: transform .5s var(--soft), opacity .3s; }
+  .composer.hide { transform: translateY(40px); opacity: 0; pointer-events: none; }
+  .composer textarea { flex: 1; resize: none; height: 42px; max-height: 120px; background: var(--s1); border: 0; border-radius: 21px; padding: 10px 16px; font-size: 15px; outline: none; }
+  .send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--acc); color: var(--acc-ink); font-size: 18px; cursor: pointer; flex: 0 0 auto; }
+  .send:disabled { background: var(--s2); color: var(--dim); }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .quick button { background: none; border: 1px solid var(--line); border-radius: 16px; padding: 6px 12px; font-size: 13px; color: var(--hint); cursor: pointer; }
+
+  /* кабинет */
+  .me { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  .ava { width: 64px; height: 64px; border-radius: 50%; background: var(--s2); display: flex; align-items: center; justify-content: center; font-family: Doto, monospace; font-weight: 600; font-size: 26px; color: var(--acc); flex: 0 0 auto; }
+  .me-name { font-size: 22px; font-weight: 500; line-height: 1.2; margin-bottom: 4px; }
+  .list { background: var(--s1); border-radius: 18px; overflow: hidden; margin-top: 18px; }
+  .item { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; cursor: pointer; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .item .val { color: var(--hint); font-size: 14px; }
+  .item.red { color: #ff6b5e; }
+  .loy { border-radius: 22px; padding: 20px; background: linear-gradient(135deg, #d4ff1a 0%, #a8cc12 100%); color: var(--acc-ink); position: relative; overflow: hidden; }
+  .loy::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-100%); animation: shine 2.8s 1s infinite; }
+  @keyframes shine { 30%, 100% { transform: translateX(100%); } }
+  .loy .mono { color: rgba(12,16,15,.6); }
+  .loy b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 56px; line-height: 1; margin: 18px 0 4px; }
+  .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .stamp { aspect-ratio: 1; border-radius: 50%; border: 1px dashed var(--dim); display: flex; align-items: center; justify-content: center; font-family: "Space Mono", monospace; font-size: 11px; color: var(--dim); }
+  .stamp.on { border: 0; background: var(--acc); color: var(--acc-ink); }
+  .text p { color: var(--hint); margin: 0 0 12px; }
+  .hist { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); cursor: pointer; }
+
+  /* просмотр фото */
   .viewer { position: fixed; inset: 0; background: rgba(0,0,0,0); z-index: 50; display: none; flex-direction: column; transition: background .35s ease; }
   .viewer.on { display: flex; }
   .viewer.shown { background: rgba(0,0,0,1); }
@@ -128,21 +237,22 @@
   .v-top { display: flex; justify-content: space-between; align-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
   .v-close { background: none; border: 0; font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: .08em; color: var(--text); cursor: pointer; }
   .v-img { flex: 1; margin: 0 16px; border-radius: 16px; position: relative; overflow: hidden; touch-action: pan-y; transform-origin: 0 0; will-change: transform; }
-  .v-img span { position: absolute; left: 14px; bottom: 12px; font-family: "Space Mono", monospace; font-size: 11px; color: rgba(255,255,255,.7); }
+  .v-img span { left: 14px; bottom: 12px; font-size: 11px; }
   .v-bot { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; }
   .v-nav { display: flex; gap: 8px; }
   .v-nav button { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--s1); font-size: 18px; cursor: pointer; }
   .v-count { font-family: Doto, monospace; font-weight: 600; font-size: 26px; }
+
   @media (prefers-reduced-motion: reduce) {
-    .screen.fwd, .screen.bwd, .stag, .pop { animation: none; }
-    .press, .bar i, .v-img { transition: none !important; }
+    .screen.fwd, .screen.bwd, .screen.fade, .stag, .pop, .msg { animation: none; }
+    .press, .bar i, .v-img, .sheet, .tabbar, .tab svg { transition: none !important; }
   }
 </style>
 </head>
 <body>
 
 <!-- ВХОД -->
-<section class="screen on" id="s-login">
+<section class="screen" id="s-login">
   <div class="login">
     <div>
       <div class="brand">GHOSTWORKS</div>
@@ -156,31 +266,122 @@
   </div>
 </section>
 
-<!-- ГЛАВНАЯ -->
-<section class="screen" id="s-home">
-  <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono" id="phone"></div></div>
-  <div class="mono" id="greet">Добрый день</div>
-  <div class="hello" id="hello"></div>
+<!-- ВКЛАДКА: МОЁ АВТО -->
+<section class="screen" id="s-car">
+  <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono">Моё авто</div></div>
+  <div class="switch" id="carSwitch"></div>
+  <div id="carBody"></div>
+</section>
 
-  <div class="section"><div class="mono">Мои автомобили</div><div class="mono" id="carsCount"></div></div>
-  <div id="cars"></div>
+<!-- ВКЛАДКА: МАШИНЫ В РАБОТЕ -->
+<section class="screen" id="s-work">
+  <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono">В работе</div></div>
+  <div id="workBody"></div>
+</section>
 
-  <div class="section"><div class="mono">История визитов</div></div>
-  <div id="history"></div>
+<!-- ВКЛАДКА: ПОДДЕРЖКА -->
+<section class="screen" id="s-chat">
+  <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono" id="chatState">Поддержка онлайн</div></div>
+  <div class="msgs" id="msgs"></div>
+</section>
+<div class="composer hide" id="composer">
+  <textarea id="chatInput" placeholder="Сообщение" rows="1"></textarea>
+  <button class="send press" id="send" disabled>↑</button>
+</div>
+
+<!-- ВКЛАДКА: ЛИЧНЫЙ КАБИНЕТ -->
+<section class="screen" id="s-profile">
+  <div class="top"><div class="brand">GHOSTWORKS</div><div class="mono">Кабинет</div></div>
+  <div class="me"><div class="ava" id="ava"></div><div><div class="me-name" id="meName"></div><div class="mono" id="mePhone"></div></div></div>
+  <div class="list">
+    <div class="item press" data-go="garage"><span>Мой гараж</span><span class="val" id="garageCnt"></span></div>
+    <div class="item press" data-go="loyalty"><span>Накопительная карта</span><span class="val" id="loyCnt"></span></div>
+    <div class="item press" data-go="offer"><span>Политика и оферта</span><span class="val">→</span></div>
+  </div>
+  <div class="list"><div class="item red press" id="logout"><span>Выйти</span></div></div>
 </section>
 
 <!-- ЗАКАЗ -->
 <section class="screen" id="s-order">
-  <div class="top"><button class="back press" id="backBtn">← НАЗАД</button><div class="mono" id="o-num"></div></div>
+  <div class="top"><button class="back press" data-back>← НАЗАД</button><div class="mono" id="o-num"></div></div>
   <div id="o-chip"></div>
   <div class="o-service" id="o-service"></div>
-  <div class="o-car" id="o-car"></div>
-  <div class="stats">
+  <div class="sub" id="o-car"></div>
+  <div class="grid2">
     <div class="stat"><span class="mono">Этап</span><b class="acc" id="o-step"></b></div>
     <div class="stat"><span class="mono">Пробег при приёмке</span><b id="o-km"></b></div>
   </div>
   <div class="tl" id="tl"></div>
 </section>
+
+<!-- ЗАПИСЬ -->
+<section class="screen" id="s-book">
+  <div class="top"><button class="back press" data-back>← НАЗАД</button><div class="mono">Запись</div></div>
+  <div class="h1">Записаться</div>
+  <div class="section"><div class="mono">Услуга</div></div>
+  <div class="opts" id="bSvc"></div>
+  <div class="section"><div class="mono">Автомобиль</div></div>
+  <div class="opts" id="bCar"></div>
+  <div id="bNewCar" style="display:none; margin-top:8px" class="opts">
+    <input class="field" id="bCarName" placeholder="Марка и модель">
+    <input class="field" id="bCarPlate" placeholder="Госномер, например А 123 ВС 77">
+  </div>
+  <div class="section"><div class="mono">Телефон</div></div>
+  <input class="field" id="bPhone" type="tel" inputmode="tel">
+  <div class="section"><div class="mono">День</div><div class="mono" id="bMonth"></div></div>
+  <div class="days" id="bDays"></div>
+  <div class="section"><div class="mono">Время</div></div>
+  <div class="slots" id="bSlots"></div>
+  <div class="sticky"><button class="btn acc press" id="bSubmit" disabled>Записаться</button></div>
+  <div class="mono summary" id="bSummary"></div>
+</section>
+
+<!-- МОЙ ГАРАЖ -->
+<section class="screen" id="s-garage">
+  <div class="top"><button class="back press" data-back>← НАЗАД</button><div class="mono">Мой гараж</div></div>
+  <div class="h1">Мой гараж</div>
+  <div id="garageBody"></div>
+</section>
+
+<!-- НАКОПИТЕЛЬНАЯ КАРТА -->
+<section class="screen" id="s-loyalty">
+  <div class="top"><button class="back press" data-back>← НАЗАД</button><div class="mono">Карта</div></div>
+  <div class="loy" id="loyCard"></div>
+  <div class="section"><div class="mono">Визиты до бесплатной мойки</div><div class="mono" id="stampCnt"></div></div>
+  <div class="stamps" id="stamps"></div>
+  <div class="section"><div class="mono">Как копятся баллы</div></div>
+  <div class="text"><p>С каждого заказа на карту приходит 5% от суммы. Баллами можно оплатить до 30% следующей услуги.</p>
+  <p>Каждый десятый визит мойка бесплатно.</p></div>
+</section>
+
+<!-- ОФЕРТА -->
+<section class="screen" id="s-offer">
+  <div class="top"><button class="back press" data-back>← НАЗАД</button><div class="mono">Документы</div></div>
+  <div class="h1">Политика и оферта</div>
+  <div class="text" style="margin-top:18px">
+    <p>Здесь будет текст публичной оферты и политики обработки персональных данных.</p>
+  </div>
+</section>
+
+<!-- ТАБ-БАР -->
+<nav class="tabbar hide" id="tabbar">
+  <button class="tab press" data-tab="car">
+    <svg viewBox="0 0 24 24"><path d="M3 16v-3.5l2-5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5l2 5V16"/><path d="M2.5 16h19v2.5h-19z"/><circle cx="7" cy="13" r="1"/><circle cx="17" cy="13" r="1"/><path d="M5 18.5V20M19 18.5V20"/></svg>
+    <span>Моё авто</span></button>
+  <button class="tab press" data-tab="work">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>
+    <span>В работе</span><i class="badge" id="workBadge"></i></button>
+  <button class="tab press" data-tab="chat">
+    <svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 10h8"/></svg>
+    <span>Поддержка</span><i class="badge" id="chatBadge"></i></button>
+  <button class="tab press" data-tab="profile">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>
+    <span>Кабинет</span></button>
+</nav>
+
+<!-- НИЖНИЙ ЛИСТ -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
 
 <!-- ПРОСМОТР ФОТО -->
 <div class="viewer" id="viewer">
@@ -194,11 +395,13 @@
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) {
   tg.ready(); tg.expand();
-  try { tg.setHeaderColor('#0c100f'); tg.setBackgroundColor('#0c100f'); } catch (e) {}
+  try { tg.setHeaderColor('#0c100f'); tg.setBackgroundColor('#0c100f'); if (tg.setBottomBarColor) tg.setBottomBarColor('#0c100f'); } catch (e) {}
 }
 const haptic = t => { try { tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const notify = t => { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+const $ = id => document.getElementById(id);
 
-// ---------- услуги и этапы ----------
+// ---------- услуги ----------
 const WASH = [
   ['Приёмка', 'Осмотр и фото при приёмке', true],
   ['Взяли в работу', 'Машина заехала в бокс', false],
@@ -209,16 +412,16 @@ const WASH = [
 const POLISH = [...WASH, ['Полировка', 'Полировка кузова', true]];
 const CERAMIC = [...POLISH, ['Керамика', 'Нанесение керамики и располировка', true]];
 const SERVICES = {
-  wash:    { name: 'Мойка', steps: WASH },
-  polish:  { name: 'Полировка', steps: POLISH },
-  ceramic: { name: 'Керамика', steps: CERAMIC },
-  interior:{ name: 'Химчистка салона', steps: [
+  wash:     { name: 'Мойка', desc: 'Двухфазная мойка кузова и сушка', steps: WASH },
+  polish:   { name: 'Полировка', desc: 'Мойка и полировка кузова', steps: POLISH },
+  ceramic:  { name: 'Керамика', desc: 'Мойка, полировка и керамическое покрытие', steps: CERAMIC },
+  interior: { name: 'Химчистка салона', desc: 'Пылесос, чистка и уход за кожей и пластиком', steps: [
     ['Приёмка', 'Осмотр салона и фото', true],
     ['Пылесосим', 'Сухая уборка салона', true],
     ['Мойка и чистка', 'Чистка сидений, ковров и пластика', true],
     ['Обработка', 'Кондиционеры для кожи и пластика', true],
   ]},
-  lights:  { name: 'Полировка фар', steps: [
+  lights:   { name: 'Полировка фар', desc: 'Полировка, глянец и бронеплёнка', steps: [
     ['Приёмка', 'Осмотр фар и фото', true],
     ['Полировка', 'Снятие мутного слоя', true],
     ['Глянец', 'Финишная полировка', true],
@@ -227,141 +430,307 @@ const SERVICES = {
 };
 
 // ---------- демо-данные (в рабочей версии придут из базы) ----------
-const CLIENT = { name: 'Владимир Езерский', phone: '+7 ••• ••• 42 17' };
+const CLIENT = { first: 'Владимир', last: 'Езерский', phone: '+7 916 000 42 17' };
 const CARS = [
-  { id: 'c1', name: 'Volvo S60', plate: 'А 777 ОР 77' },
-  { id: 'c2', name: 'BMW X5', plate: 'К 128 МН 199' },
+  { id: 'c1', name: 'Volvo S60', plate: 'А 777 ОР 77', g: 'g3', km: 148320, lastTo: { day: '12 сентября', year: '2026', km: 141050 } },
+  { id: 'c2', name: 'BMW X5', plate: 'К 128 МН 199', g: 'g1', km: 63540, lastTo: { day: '3 августа', year: '2026', km: 58900 } },
 ];
 const ORDERS = [
-  { id: 1043, car: 'c1', service: 'ceramic', status: 'work', km: 148320, date: '18 декабря',
-    done: ['09:42', '10:05', '10:31', '11:12', '11:48', '14:20'] },          // идёт этап 7: керамика
+  { id: 1043, car: 'c1', service: 'ceramic', status: 'work', km: 148320, date: '18 декабря', done: ['09:42', '10:05', '10:31', '11:12', '11:48', '14:20'] },
   { id: 1047, car: 'c2', service: 'lights', status: 'wait', km: 63540, date: '20 декабря, 11:00', done: [] },
-  { id: 1012, car: 'c1', service: 'wash', status: 'done', km: 146900, date: '2 ноября',
-    done: ['12:10', '12:20', '12:44', '13:15', '13:40'] },
-  { id: 987, car: 'c2', service: 'interior', status: 'done', km: 61210, date: '14 октября',
-    done: ['10:00', '10:40', '12:05', '13:30'] },
+  { id: 1012, car: 'c1', service: 'wash', status: 'done', km: 146900, date: '2 ноября', done: ['12:10', '12:20', '12:44', '13:15', '13:40'] },
+  { id: 987, car: 'c2', service: 'interior', status: 'done', km: 61210, date: '14 октября', done: ['10:00', '10:40', '12:05', '13:30'] },
 ];
+const LOYALTY = { points: 1240, visits: 7, num: '0042 1043' };
 const STATUS = { wait: ['Записан', ''], work: ['В работе', 'work'], done: ['Готово', 'done'] };
-
-// фото: в прототипе вместо снимков цветные заглушки
 let seed = 7;
 const rnd = n => { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); };
-ORDERS.forEach(o => {
+function addPhotos(o) {
   o.photos = SERVICES[o.service].steps.map((s, i) =>
     s[2] && i < o.done.length ? [...Array(2 + rnd(3))].map(() => ({ g: 'g' + rnd(6), n: 'IMG_' + (4000 + rnd(5999)) })) : []);
-});
+}
+ORDERS.forEach(addPhotos);
 
 // ---------- утилиты ----------
-const $ = id => document.getElementById(id);
 const fmtKm = n => n.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
 const carById = id => CARS.find(c => c.id === id);
 const chip = s => '<span class="chip ' + STATUS[s][1] + '">' + STATUS[s][0] + '</span>';
+const inWork = () => ORDERS.filter(o => o.status === 'work');
+const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 function progress(o) {
   const total = SERVICES[o.service].steps.length;
   const n = o.status === 'done' ? total : o.done.length;
   return { n, total, pct: o.status === 'wait' ? 0 : Math.round((o.status === 'done' ? total : n + .5) / total * 100) };
 }
+function countUp(el) {
+  const to = +el.dataset.count, t0 = performance.now(), dur = 1100;
+  const tick = now => { const t = Math.min(1, (now - t0) / dur);
+    el.textContent = fmtKm(Math.round(to * (1 - Math.pow(1 - t, 4)))); if (t < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-// ---------- экраны ----------
-const STAG = {
-  home: '#s-home .mono:not(.top .mono), #s-home .hello, #s-home .car, #s-home .hist',
-  order: '#o-chip, #o-service, #o-car, #s-order .stat, #s-order .st',
-};
-function show(id, dir) {
-  document.querySelectorAll('.screen').forEach(s => {
-    const on = s.id === 's-' + id;
-    s.classList.toggle('on', on);
-    s.classList.remove('fwd', 'bwd');
-    if (on && dir) { void s.offsetWidth; s.classList.add(dir); }
-  });
-  window.scrollTo(0, 0);
-  if (STAG[id]) document.querySelectorAll(STAG[id]).forEach((el, i) => {
-    el.classList.remove('stag'); el.style.setProperty('--i', Math.min(i, 12)); void el.offsetWidth; el.classList.add('stag');
-  });
-  document.querySelectorAll('#s-' + id + ' .bar i').forEach(b => requestAnimationFrame(() => requestAnimationFrame(() => b.style.width = b.dataset.w + '%')));
-  document.querySelectorAll('#s-' + id + ' [data-count]').forEach(countUp);
-  if (tg && tg.BackButton) id === 'order' ? tg.BackButton.show() : tg.BackButton.hide();
+// ---------- Моё авто ----------
+let carSel = 'c1';
+function renderCar() {
+  $('carSwitch').innerHTML = CARS.length > 1 ? CARS.map(c =>
+    '<button class="pill press' + (c.id === carSel ? ' on' : '') + '" data-car="' + c.id + '">' + esc(c.name) + '</button>').join('') : '';
+  const c = carById(carSel);
+  const active = ORDERS.find(o => o.car === c.id && o.status === 'work');
+  const booked = ORDERS.find(o => o.car === c.id && o.status === 'wait');
+  let html = '<div class="hero ' + c.g + '"><span class="mono label">Фото авто</span><span class="plate">' + esc(c.plate) + '</span></div>' +
+    '<div class="car-title">' + esc(c.name) + '</div>' +
+    '<div class="grid2"><div class="stat"><span class="mono">Пробег, км</span><b data-count="' + c.km + '">0</b></div>' +
+    '<div class="stat"><span class="mono">Последнее ТО</span>' + (c.lastTo
+      ? '<b style="font-size:20px;margin-top:8px">' + c.lastTo.day + '</b><small>' + c.lastTo.year + ', ' + fmtKm(c.lastTo.km) + ' км</small>'
+      : '<b style="font-size:20px;margin-top:8px">Нет</b><small>данных пока нет</small>') + '</div></div>';
+  if (active) {
+    const p = progress(active), steps = SERVICES[active.service].steps;
+    html += '<div class="status live press" data-o="' + active.id + '"><div class="row"><span class="t-strong">' + SERVICES[active.service].name + '</span>' + chip('work') + '</div>' +
+      '<div class="bar"><i data-w="' + p.pct + '"></i></div>' +
+      '<div class="row"><span class="sub cur">Сейчас: ' + steps[active.done.length][0] + '</span><span class="mono">' + (p.n + 1) + ' / ' + p.total + ' →</span></div></div>';
+  } else if (booked) {
+    html += '<div class="status press" data-o="' + booked.id + '"><div class="row"><span class="t-strong">' + SERVICES[booked.service].name + '</span>' + chip('wait') + '</div>' +
+      '<div class="sub" style="margin-top:6px">Ждём вас ' + booked.date + '</div></div>';
+  }
+  $('carBody').innerHTML = html;
 }
 
-function renderHome() {
-  const tgName = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name;
-  $('hello').textContent = tgName || CLIENT.name.split(' ')[0];
-  const h = new Date().getHours();
-  $('greet').textContent = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
-  $('phone').textContent = CLIENT.phone;
-  $('carsCount').textContent = CARS.length;
-  $('cars').innerHTML = CARS.map(c => {
-    const o = ORDERS.find(x => x.car === c.id && x.status !== 'done');
-    const last = ORDERS.find(x => x.car === c.id);
-    let orderHtml = '';
-    if (o) {
-      const p = progress(o), steps = SERVICES[o.service].steps;
-      const cur = o.status === 'work' ? steps[o.done.length][0] : o.date;
-      orderHtml = '<div class="order press" data-o="' + o.id + '">' +
-        '<div class="order-row"><div class="order-title">' + SERVICES[o.service].name + '</div>' + chip(o.status) + '</div>' +
-        '<div class="bar"><i data-w="' + p.pct + '"></i></div>' +
-        '<div class="order-sub"><span class="cur">' + (o.status === 'work' ? 'Сейчас: ' : 'Запись на ') + cur + '</span>' +
-        '<span class="mono">' + (o.status === 'work' ? (p.n + 1) + ' / ' + p.total : '') + ' →</span></div></div>';
-    }
-    return '<div class="car"><div class="car-head"><div><div class="car-name">' + c.name + '</div>' +
-      '<div class="plate">' + c.plate + '</div></div>' +
-      '<div class="km"><span class="mono">Пробег</span><b>' + fmtKm(last.km) + '</b></div></div>' + orderHtml + '</div>';
-  }).join('');
-  $('history').innerHTML = ORDERS.filter(o => o.status === 'done').map(o =>
-    '<div class="hist press" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div>' +
-    '<div class="mono">' + carById(o.car).name + ' · ' + o.date + '</div></div>' + chip('done') + '</div>').join('');
-  document.querySelectorAll('[data-o]').forEach(el => el.onclick = () => { haptic('light'); location.hash = 'order/' + el.dataset.o; });
+// ---------- Машины в работе ----------
+function workCard(o) {
+  const p = progress(o), steps = SERVICES[o.service].steps, car = carById(o.car);
+  return '<div class="card press" data-o="' + o.id + '"><div class="card-head"><div><div class="t-strong" style="font-size:19px">' + esc(car.name) + '</div>' +
+    '<div class="plate">' + esc(car.plate) + '</div></div>' + chip(o.status) + '</div>' +
+    '<div class="row" style="margin-top:16px"><span class="t-strong">' + SERVICES[o.service].name + '</span><span class="mono">' + (p.n + 1) + ' / ' + p.total + '</span></div>' +
+    '<div class="bar"><i data-w="' + p.pct + '"></i></div>' +
+    '<div class="row"><span class="sub cur">Сейчас: ' + steps[o.done.length][0] + '</span><span class="mono">→</span></div></div>';
+}
+const parked = [];
+function renderWork() {
+  const list = inWork();
+  let html = '';
+  if (list.length) {
+    html += '<div class="h1">Машины в работе</div><div class="sub" style="margin-bottom:18px">Нажмите на машину, чтобы посмотреть этапы и фото</div>' + list.map(workCard).join('');
+  } else {
+    html += '<div class="h1">Сейчас ничего<br>не в работе</div><div class="sub">Выберите услугу и запишитесь. Когда сдадите машину, здесь будет видно, как идёт работа.</div>' +
+      '<div class="section"><div class="mono">Услуги</div></div>' +
+      Object.keys(SERVICES).map(k => '<div class="svc press" data-book="' + k + '"><div><div class="svc-name">' + SERVICES[k].name + '</div>' +
+        '<div class="sub">' + SERVICES[k].desc + '</div></div><span class="svc-arrow">→</span></div>').join('') +
+      '<div class="sticky"><button class="btn acc press" data-book="">Записаться</button></div>';
+  }
+  html += '<button class="demo mono press" id="demoToggle">Демо: ' + (list.length ? 'машина не сдана' : 'машина сдана') + '</button>';
+  $('workBody').innerHTML = html;
+  $('demoToggle').onclick = () => {
+    if (inWork().length) inWork().forEach(o => { parked.push(o); o.status = 'parked'; });
+    else parked.splice(0).forEach(o => o.status = 'work');
+    haptic('medium'); updateBadges(); renderWork(); show('work', 'fade');
+  };
 }
 
+// ---------- Заказ ----------
 function renderOrder(id) {
-  const o = ORDERS.find(x => x.id == id); if (!o) return (location.hash = 'home');
+  const o = ORDERS.find(x => x.id == id); if (!o || !STATUS[o.status]) return false;
   const svc = SERVICES[o.service], car = carById(o.car), p = progress(o);
   $('o-num').textContent = 'Заказ № ' + o.id;
   $('o-chip').innerHTML = chip(o.status).replace('class="chip', 'class="pop chip');
   $('o-service').textContent = svc.name;
   $('o-car').textContent = car.name + ' · ' + car.plate + ' · ' + o.date;
-  $('o-step').innerHTML = o.status === 'wait' ? '0 / ' + p.total : (o.status === 'done' ? p.total : p.n + 1) + ' / ' + p.total;
+  $('o-step').textContent = o.status === 'wait' ? '0 / ' + p.total : (o.status === 'done' ? p.total : p.n + 1) + ' / ' + p.total;
   $('o-km').dataset.count = o.km; $('o-km').textContent = '0';
   $('tl').innerHTML = svc.steps.map((s, i) => {
     const state = o.status === 'done' || i < o.done.length ? 'done' : (o.status === 'work' && i === o.done.length ? 'cur' : 'todo');
     const time = state === 'done' ? o.done[i] : state === 'cur' ? 'сейчас' : '';
-    const ph = o.photos[i].map((f, k) =>
-      '<div class="ph press ' + f.g + '" data-s="' + i + '" data-k="' + k + '"><span>' + f.n + '</span></div>').join('');
+    const ph = o.photos[i].map((f, k) => '<div class="ph press ' + f.g + '" data-s="' + i + '" data-k="' + k + '"><span>' + f.n + '</span></div>').join('');
     return '<div class="st ' + state + '"><div class="dot"></div>' +
       '<div class="st-head"><div class="st-name">' + s[0] + '</div><div class="mono">' + time + '</div></div>' +
       (state !== 'todo' ? '<div class="st-note">' + s[1] + (state === 'cur' && s[2] ? '. Фото появятся после этапа' : '') + '</div>' : '') +
       (ph ? '<div class="photos">' + ph + '</div>' : '') + '</div>';
   }).join('');
   document.querySelectorAll('.ph').forEach(el => el.onclick = () => openViewer(o, +el.dataset.s, +el.dataset.k));
+  return true;
 }
 
-// плавный счёт цифр
-function countUp(el) {
-  const to = +el.dataset.count, t0 = performance.now(), dur = 1100;
-  const ease = t => 1 - Math.pow(1 - t, 4);
-  const tick = now => {
-    const t = Math.min(1, (now - t0) / dur);
-    el.textContent = fmtKm(Math.round(to * ease(t)));
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+// ---------- Запись ----------
+const book = { svc: null, car: null, day: null, time: null };
+function renderBook(svcKey) {
+  if (svcKey) book.svc = svcKey;
+  book.time = null;
+  if (!book.car || (book.car !== 'new' && !carById(book.car))) book.car = CARS[0].id;
+  $('bSvc').innerHTML = Object.keys(SERVICES).map(k =>
+    '<button class="opt press' + (book.svc === k ? ' on' : '') + '" data-v="' + k + '"><div class="t-strong">' + SERVICES[k].name + '</div><div class="sub">' + SERVICES[k].desc + '</div></button>').join('');
+  $('bCar').innerHTML = CARS.map(c =>
+    '<button class="opt press' + (book.car === c.id ? ' on' : '') + '" data-v="' + c.id + '"><div class="row"><span class="t-strong">' + esc(c.name) + '</span><span class="mono">' + esc(c.plate) + '</span></div></button>').join('') +
+    '<button class="opt press' + (book.car === 'new' ? ' on' : '') + '" data-v="new"><span class="t-strong">Другой автомобиль</span></button>';
+  $('bNewCar').style.display = book.car === 'new' ? 'grid' : 'none';
+  if (!$('bPhone').value) $('bPhone').value = CLIENT.phone;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; });
+  if (!book.day) book.day = days[1].getTime();
+  $('bDays').innerHTML = days.map((d, i) => '<button class="day press' + (book.day === d.getTime() ? ' on' : '') + '" data-v="' + d.getTime() + '">' +
+    '<span class="mono">' + (i === 0 ? 'Сег' : i === 1 ? 'Завт' : WD[d.getDay()]) + '</span><b>' + d.getDate() + '</b></button>').join('');
+  $('bMonth').textContent = MONTHS[new Date(book.day).getMonth()];
+  renderSlots(); bindBook(); updateBook();
 }
+function renderSlots() {
+  const now = new Date(), dayDate = new Date(book.day);
+  let s = dayDate.getDate() * 31;
+  $('bSlots').innerHTML = [...Array(12)].map((_, i) => {
+    const h = 9 + i; s = (s * 9301 + 49297) % 233280;
+    const past = dayDate.toDateString() === now.toDateString() && h <= now.getHours();
+    const busy = past || s % 4 === 0;
+    const t = String(h).padStart(2, '0') + ':00';
+    return '<button class="slot press' + (book.time === t ? ' on' : '') + '" data-v="' + t + '"' + (busy ? ' disabled' : '') + '>' + t + '</button>';
+  }).join('');
+  $('bSlots').querySelectorAll('.slot').forEach(b => b.onclick = () => { book.time = b.dataset.v; haptic('light'); pick($('bSlots'), b); updateBook(); });
+}
+function pick(wrap, el) { wrap.querySelectorAll('.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); }
+function bindBook() {
+  $('bSvc').querySelectorAll('.opt').forEach(b => b.onclick = () => { book.svc = b.dataset.v; haptic('light'); pick($('bSvc'), b); updateBook(); });
+  $('bCar').querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    book.car = b.dataset.v; haptic('light'); pick($('bCar'), b);
+    $('bNewCar').style.display = book.car === 'new' ? 'grid' : 'none'; updateBook(); });
+  $('bDays').querySelectorAll('.day').forEach(b => b.onclick = () => {
+    book.day = +b.dataset.v; book.time = null; haptic('light'); pick($('bDays'), b);
+    $('bMonth').textContent = MONTHS[new Date(book.day).getMonth()]; renderSlots(); updateBook(); });
+  ['bCarName', 'bCarPlate', 'bPhone'].forEach(id => $(id).oninput = updateBook);
+}
+function bookCarName() { return book.car === 'new' ? $('bCarName').value.trim() : carById(book.car).name; }
+function updateBook() {
+  const okCar = book.car !== 'new' || ($('bCarName').value.trim() && $('bCarPlate').value.trim());
+  const okPhone = $('bPhone').value.replace(/\D/g, '').length >= 10;
+  const ready = book.svc && okCar && okPhone && book.day && book.time;
+  $('bSubmit').disabled = !ready;
+  const d = new Date(book.day);
+  $('bSummary').textContent = ready ? SERVICES[book.svc].name + ' · ' + d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + ' · ' + book.time
+    : !book.svc ? 'Выберите услугу' : !okCar ? 'Укажите машину' : !okPhone ? 'Проверьте телефон' : 'Выберите время';
+}
+$('bSubmit').onclick = () => {
+  let carId = book.car;
+  if (carId === 'new') {
+    carId = 'c' + (CARS.length + 1);
+    CARS.push({ id: carId, name: $('bCarName').value.trim(), plate: $('bCarPlate').value.trim().toUpperCase(), g: 'g' + rnd(6), km: 0, lastTo: null });
+    $('bCarName').value = ''; $('bCarPlate').value = '';
+  }
+  const d = new Date(book.day);
+  const date = d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + ', ' + book.time;
+  const svcName = SERVICES[book.svc].name, carName = carById(carId).name;
+  const o = { id: 1050 + ORDERS.length, car: carId, service: book.svc, status: 'wait', km: carById(carId).km, date, done: [] };
+  addPhotos(o); ORDERS.unshift(o);
+  notify('success');
+  openSheet('<svg class="check" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>' +
+    '<h3>Вы записаны</h3><p>' + svcName + ', ' + esc(carName) + '<br>' + date + '</p>' +
+    '<button class="btn acc press" id="sheetOk">Готово</button>');
+  $('sheetOk').onclick = () => { carSel = carId; book.svc = null; book.day = null; book.time = null; book.car = null; location.hash = 'tab/car'; };
+};
+
+// ---------- Поддержка ----------
+const chat = [
+  { me: false, t: 'Здравствуйте! Это поддержка GHOSTWORKS. Пишите по любым вопросам о записи или машине, отвечаем в течение 10 минут.', time: '10:02' },
+];
+let chatUnread = 1, chatRendered = 0, replyIdx = 0;
+const REPLIES = [
+  'Принято, уже смотрим. Ответим в течение пары минут.',
+  'Мастер сейчас на этапе полировки, фото загрузим сразу после него.',
+  'Можем перенести. Напишите удобный день и время.',
+];
+function nowTime() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function msgHtml(m) { return '<div class="msg ' + (m.me ? 'me' : 'them') + '">' + esc(m.t) + '<span class="time">' + m.time + '</span></div>'; }
+function scrollChat() { requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })); }
+function renderChat(full) {
+  const box = $('msgs');
+  if (full) {
+    box.innerHTML = '<div class="mono day-sep">Сегодня</div>' + chat.map(msgHtml).join('') +
+      (chat.length === 1 ? '<div class="quick" id="quick"><button class="press">Когда будет готова машина?</button><button class="press">Хочу перенести запись</button><button class="press">Сколько стоит керамика?</button></div>' : '');
+    chatRendered = chat.length;
+    const q = $('quick'); if (q) q.querySelectorAll('button').forEach(b => b.onclick = () => sendMsg(b.textContent));
+  } else {
+    while (chatRendered < chat.length) box.insertAdjacentHTML('beforeend', msgHtml(chat[chatRendered++]));
+  }
+  scrollChat();
+}
+function sendMsg(text) {
+  text = text.trim(); if (!text) return;
+  const q = $('quick'); if (q) q.remove();
+  chat.push({ me: true, t: text, time: nowTime() }); haptic('light');
+  $('chatInput').value = ''; $('send').disabled = true; autosize();
+  renderChat(false);
+  setTimeout(() => {
+    if (current !== 'chat') return;
+    $('chatState').textContent = 'Печатает…';
+    $('msgs').insertAdjacentHTML('beforeend', '<div class="msg them typing" id="typing"><i></i><i></i><i></i></div>');
+    scrollChat();
+  }, 600);
+  setTimeout(() => {
+    const t = $('typing'); if (t) t.remove();
+    $('chatState').textContent = 'Поддержка онлайн';
+    chat.push({ me: false, t: REPLIES[replyIdx++ % REPLIES.length], time: nowTime() });
+    if (current === 'chat') { renderChat(false); notify('success'); } else { chatUnread++; updateBadges(); }
+  }, 2200);
+}
+function autosize() { const t = $('chatInput'); t.style.height = '42px'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
+$('chatInput').addEventListener('input', () => { $('send').disabled = !$('chatInput').value.trim(); autosize(); });
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg($('chatInput').value); } });
+$('send').onclick = () => sendMsg($('chatInput').value);
+
+// ---------- Кабинет ----------
+function renderProfile() {
+  $('ava').textContent = CLIENT.first[0] + CLIENT.last[0];
+  $('meName').innerHTML = CLIENT.first + '<br>' + CLIENT.last;
+  $('mePhone').textContent = CLIENT.phone;
+  $('garageCnt').textContent = CARS.length + ' →';
+  $('loyCnt').textContent = fmtKm(LOYALTY.points) + ' →';
+}
+function renderGarage() {
+  $('garageBody').innerHTML = CARS.map(c => {
+    const hist = ORDERS.filter(o => o.car === c.id && o.status === 'done');
+    return '<div class="card" style="cursor:default;margin-top:16px"><div class="card-head"><div><div class="t-strong" style="font-size:19px">' + esc(c.name) + '</div>' +
+      '<div class="plate">' + esc(c.plate) + '</div></div><div style="text-align:right"><span class="mono">Пробег</span>' +
+      '<div style="font-family:Doto,monospace;font-weight:600;font-size:22px">' + fmtKm(c.km) + '</div></div></div>' +
+      (hist.length ? '<div class="mono" style="margin:18px 0 4px">История визитов</div>' + hist.map(o =>
+        '<div class="hist press" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div><div class="mono">' + o.date + '</div></div>' + chip('done') + '</div>').join('')
+        : '<div class="sub" style="margin-top:14px">Визитов пока не было</div>') + '</div>';
+  }).join('') + '<button class="btn ghost press" style="margin-top:16px" data-book="">Записать другую машину</button>';
+}
+function renderLoyalty() {
+  $('loyCard').innerHTML = '<div class="row"><span class="brand" style="font-size:12px">GHOSTWORKS</span><span class="mono">Карта клиента</span></div>' +
+    '<b data-count="' + LOYALTY.points + '">0</b><div class="mono">баллов на счёте</div>' +
+    '<div class="row" style="margin-top:22px"><span class="mono">' + CLIENT.first + ' ' + CLIENT.last + '</span><span class="mono">№ ' + LOYALTY.num + '</span></div>';
+  $('stampCnt').textContent = LOYALTY.visits + ' из 10';
+  $('stamps').innerHTML = [...Array(10)].map((_, i) => '<div class="stamp' + (i < LOYALTY.visits ? ' on' : '') + '">' + (i === 9 ? 'FREE' : i + 1) + '</div>').join('');
+}
+$('logout').onclick = () => {
+  haptic('medium');
+  openSheet('<h3>Выйти из аккаунта?</h3><p>Чтобы войти снова, нужно будет ещё раз поделиться номером</p>' +
+    '<button class="btn acc press" id="sheetYes">Выйти</button><button class="btn ghost press" id="sheetNo">Отмена</button>');
+  $('sheetYes').onclick = () => { location.hash = 'login'; };
+  $('sheetNo').onclick = closeSheet;
+};
+
+// ---------- нижний лист ----------
+function openSheet(html) {
+  $('sheet').innerHTML = html; $('sheetBg').classList.add('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('sheetBg').classList.add('shown'); $('sheet').classList.add('shown'); }));
+}
+function closeSheet() {
+  if (!$('sheetBg').classList.contains('on')) return;
+  $('sheetBg').classList.remove('shown'); $('sheet').classList.remove('shown');
+  setTimeout(() => $('sheetBg').classList.remove('on'), 400);
+}
+$('sheetBg').onclick = closeSheet;
 
 // ---------- просмотр фото ----------
 let vList = [], vIdx = 0, vTitle = '', vStep = 0, busy = false;
 const V = () => $('v-img');
 function thumbOf(i) { return document.querySelector('.ph[data-s="' + vStep + '"][data-k="' + i + '"]'); }
 function flipFrom(el, rect, to) {
-  // to=true: из миниатюры в полный экран, false: обратно
   const r = el.getBoundingClientRect();
   const tf = 'translate(' + (rect.left - r.left) + 'px,' + (rect.top - r.top) + 'px) scale(' + rect.width / r.width + ',' + rect.height / r.height + ')';
-  el.style.transition = 'none';
-  el.style.transform = to ? tf : 'none';
-  el.style.borderRadius = to ? '40px' : '16px';
+  el.style.transition = 'none'; el.style.transform = to ? tf : 'none'; el.style.borderRadius = to ? '40px' : '16px';
   void el.offsetWidth;
   el.style.transition = 'transform .6s var(--soft), border-radius .6s var(--soft)';
-  el.style.transform = to ? 'none' : tf;
-  el.style.borderRadius = to ? '16px' : '40px';
+  el.style.transform = to ? 'none' : tf; el.style.borderRadius = to ? '16px' : '40px';
 }
 function openViewer(o, step, k) {
   vList = o.photos[step]; vIdx = k; vStep = step; vTitle = SERVICES[o.service].steps[step][0];
@@ -377,17 +746,13 @@ function closeViewer() {
   const th = thumbOf(vIdx);
   if (th) { th.scrollIntoView({ block: 'nearest', inline: 'nearest' }); flipFrom(V(), th.getBoundingClientRect(), false); }
   v.classList.remove('shown');
-  setTimeout(() => {
-    v.classList.remove('on'); V().style.transform = ''; V().style.transition = '';
-    document.querySelectorAll('.ph').forEach(p => p.style.visibility = ''); busy = false;
-  }, th ? 420 : 300);
+  setTimeout(() => { v.classList.remove('on'); V().style.transform = ''; V().style.transition = '';
+    document.querySelectorAll('.ph').forEach(p => p.style.visibility = ''); busy = false; }, th ? 420 : 300);
 }
 function paintViewer() {
   const f = vList[vIdx];
-  V().className = 'v-img ' + f.g;
-  $('v-name').textContent = f.n + '.JPG';
-  $('v-title').textContent = vTitle;
-  $('v-count').textContent = (vIdx + 1) + '/' + vList.length;
+  V().className = 'v-img ' + f.g; $('v-name').textContent = f.n + '.JPG';
+  $('v-title').textContent = vTitle; $('v-count').textContent = (vIdx + 1) + '/' + vList.length;
 }
 function slide(d) {
   if (busy || vList.length < 2) return;
@@ -412,7 +777,7 @@ V().addEventListener('touchstart', e => { if (busy) return; tx = e.touches[0].cl
 V().addEventListener('touchmove', e => {
   if (tx === null) return;
   const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty;
-  if (dy > 0 && dy > Math.abs(dx)) {               // тянем вниз: закрываем
+  if (dy > 0 && dy > Math.abs(dx)) {
     V().style.transform = 'translateY(' + dy + 'px) scale(' + Math.max(.8, 1 - dy / 1200) + ')';
     $('viewer').style.background = 'rgba(0,0,0,' + Math.max(.3, 1 - dy / 400) + ')';
   } else V().style.transform = 'translateX(' + dx * .9 + 'px)';
@@ -426,34 +791,91 @@ V().addEventListener('touchend', e => {
   V().style.transition = 'transform .6s var(--spring)'; V().style.transform = 'none';
 });
 
-// нажатия: лёгкое сжатие и пружинистый отскок
-document.addEventListener('pointerdown', e => { const el = e.target.closest('.press'); if (el) el.classList.add('down'); });
+// ---------- нажатия и переходы ----------
+document.addEventListener('pointerdown', e => { const el = e.target.closest('.press'); if (el && !el.disabled) el.classList.add('down'); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, () =>
   document.querySelectorAll('.press.down').forEach(el => el.classList.remove('down')), true));
 document.addEventListener('scroll', () => document.querySelectorAll('.press.down').forEach(el => el.classList.remove('down')), true);
 
-// ---------- навигация ----------
-let prevPage = null;
-function route() {
-  $('viewer').classList.remove('on', 'shown');
-  const h = location.hash.slice(1);
-  const page = h.startsWith('order/') ? 'order' : h === 'home' ? 'home' : 'login';
-  const order = { login: 0, home: 1, order: 2 };
-  const dir = prevPage === null ? '' : order[page] >= order[prevPage] ? 'fwd' : 'bwd';
-  if (page === 'order') renderOrder(h.split('/')[1]);
-  if (page === 'home') renderHome();
-  show(page, dir); prevPage = page;
-}
-$('backBtn').onclick = () => { location.hash = 'home'; };
-if (tg && tg.BackButton) tg.BackButton.onClick(() => {
-  if ($('viewer').classList.contains('on')) closeViewer(); else location.hash = 'home';
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-o]'); if (o) { haptic('light'); location.hash = 'order/' + o.dataset.o; return; }
+  const b = e.target.closest('[data-book]'); if (b) { haptic('light'); location.hash = 'book' + (b.dataset.book ? '/' + b.dataset.book : ''); return; }
+  const g = e.target.closest('[data-go]'); if (g) { haptic('light'); location.hash = g.dataset.go; return; }
+  const c = e.target.closest('[data-car]'); if (c) { if (carSel !== c.dataset.car) { carSel = c.dataset.car; haptic('light'); renderCar(); show('car', 'fade'); } return; }
+  const t = e.target.closest('[data-tab]'); if (t) { if (current !== t.dataset.tab) { haptic('light'); location.hash = 'tab/' + t.dataset.tab; } return; }
+  if (e.target.closest('[data-back]')) goBack();
 });
+function goBack() { location.hash = backTo || 'tab/' + lastTab; }
+
+function updateBadges() {
+  const n = inWork().length;
+  $('workBadge').textContent = n; $('workBadge').classList.toggle('on', n > 0);
+  $('chatBadge').textContent = chatUnread; $('chatBadge').classList.toggle('on', chatUnread > 0);
+}
+
+// ---------- экраны и маршруты ----------
+const STAG = {
+  car: '#carBody .hero, #carBody .car-title, #carBody .stat, #carBody .status',
+  work: '#workBody .h1, #workBody > .sub, #workBody .card, #workBody .section, #workBody .svc',
+  profile: '#s-profile .me, #s-profile .list',
+  order: '#o-chip, #o-service, #o-car, #s-order .stat, #s-order .st',
+  book: '#s-book .h1, #s-book .section, #s-book .opts, #s-book .field, #s-book .days, #s-book .slots',
+  garage: '#garageBody .card, #garageBody .btn',
+  loyalty: '#loyCard, #s-loyalty .section, #s-loyalty .stamp, #s-loyalty .text',
+  offer: '#s-offer .h1, #s-offer .text',
+};
+const TABS = ['car', 'work', 'chat', 'profile'];
+const SUBS = { garage: 'tab/profile', loyalty: 'tab/profile', offer: 'tab/profile' };
+let current = null, lastTab = 'car', backTo = null;
+function show(id, dir) {
+  document.querySelectorAll('.screen').forEach(s => {
+    const on = s.id === 's-' + id;
+    s.classList.toggle('on', on); s.classList.remove('fwd', 'bwd', 'fade');
+    if (on && dir) { void s.offsetWidth; s.classList.add(dir); }
+  });
+  window.scrollTo(0, 0);
+  const isTab = TABS.includes(id);
+  document.body.classList.toggle('pushed', !isTab);
+  $('tabbar').classList.toggle('hide', !isTab);
+  $('composer').classList.toggle('hide', id !== 'chat');
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+  if (STAG[id]) document.querySelectorAll(STAG[id]).forEach((el, i) => {
+    el.classList.remove('stag'); el.style.setProperty('--i', Math.min(i, 12)); void el.offsetWidth; el.classList.add('stag');
+  });
+  document.querySelectorAll('#s-' + id + ' .bar i').forEach(b => requestAnimationFrame(() => requestAnimationFrame(() => b.style.width = b.dataset.w + '%')));
+  document.querySelectorAll('#s-' + id + ' [data-count]').forEach(countUp);
+  if (tg && tg.BackButton) (isTab || id === 'login') ? tg.BackButton.hide() : tg.BackButton.show();
+}
+const depth = p => p === 'login' ? 0 : TABS.includes(p) ? 1 : p === 'order' && SUBS[current] ? 3 : 2;
+function route() {
+  $('viewer').classList.remove('on', 'shown'); closeSheet();
+  const h = location.hash.slice(1), parts = h.split('/');
+  let page = parts[0] === 'tab' ? parts[1] : parts[0] || 'login';
+  if (!$('s-' + page)) page = 'login';
+  if (page === 'order' && !renderOrder(parts[1])) { location.hash = 'tab/' + lastTab; return; }
+  if (page === 'car') renderCar();
+  if (page === 'work') renderWork();
+  if (page === 'chat') { chatUnread = 0; renderChat(true); }
+  if (page === 'profile') renderProfile();
+  if (page === 'book') renderBook(parts[1]);
+  if (page === 'garage') renderGarage();
+  if (page === 'loyalty') renderLoyalty();
+  // куда ведёт «назад»
+  if (TABS.includes(page) || page === 'login') backTo = null;
+  else if (SUBS[page]) backTo = SUBS[page];
+  else if (page === 'order' || page === 'book') backTo = SUBS[current] ? current : (TABS.includes(current) ? 'tab/' + current : backTo);
+  let dir = '';
+  if (current !== null) { const a = depth(current), b = depth(page); dir = b > a ? 'fwd' : b < a ? 'bwd' : 'fade'; }
+  if (TABS.includes(page)) lastTab = page;
+  show(page, dir); current = page; updateBadges();
+}
 $('share').onclick = () => {
   haptic('medium');
   // В рабочей версии здесь tg.requestContact(): Telegram покажет окно «Поделиться номером»,
-  // номер уйдёт на сервер и по нему найдутся машины клиента. В прототипе сразу пускаем внутрь.
-  location.hash = 'home';
+  // номер уйдёт на сервер и по нему найдутся машины клиента.
+  location.hash = 'tab/car';
 };
+if (tg && tg.BackButton) tg.BackButton.onClick(() => { if ($('viewer').classList.contains('on')) closeViewer(); else goBack(); });
 window.addEventListener('hashchange', route);
 route();
 </script>
