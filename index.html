@@ -1,46 +1,295 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>GProbenka</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    html, body {
-      margin: 0;
-      height: 100%;
-      background: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #000000);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    main {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-align: center;
-      padding: 24px;
-      box-sizing: border-box;
-    }
-    h1 { margin: 0; font-size: 36px; }
-    p { margin: 0; color: var(--tg-theme-hint-color, #8e8e93); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Счётчик</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #111);
+    --bg2: var(--tg-theme-secondary-bg-color, #1c1c1e);
+    --text: var(--tg-theme-text-color, #fff);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: var(--tg-theme-button-color, #2ea6ff);
+    --accent-text: var(--tg-theme-button-text-color, #fff);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  body { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); user-select: none; }
+  .tabs { display: flex; background: var(--bg2); border-radius: 12px; padding: 3px; margin-bottom: 20px; }
+  .tab { flex: 1; text-align: center; padding: 8px 0; border-radius: 9px; font-size: 15px; color: var(--hint); cursor: pointer; }
+  .tab.on { background: var(--bg); color: var(--text); font-weight: 600; }
+  .view { display: none; }
+  .view.on { display: block; }
+
+  .today { text-align: center; padding-top: 8px; }
+  .label { color: var(--hint); font-size: 14px; }
+  .big { font-size: 88px; font-weight: 700; line-height: 1; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--hint); font-size: 14px; min-height: 18px; }
+  .tap { display: block; width: 220px; height: 220px; margin: 28px auto 18px; border-radius: 50%; border: 0;
+    background: var(--accent); color: var(--accent-text); font-size: 26px; font-weight: 700; cursor: pointer;
+    transition: transform .08s; }
+  .tap:active { transform: scale(.94); }
+  .undo { display: block; margin: 0 auto; background: none; border: 0; color: var(--hint); font-size: 15px; padding: 8px 16px; cursor: pointer; }
+  .undo:disabled { opacity: .3; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+  .card { background: var(--bg2); border-radius: 14px; padding: 12px 14px; }
+  .card b { display: block; font-size: 24px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .head h2 { margin: 0; font-size: 20px; }
+  .nav { display: flex; gap: 6px; }
+  .nav button { background: var(--bg2); color: var(--text); border: 0; width: 34px; height: 34px; border-radius: 10px; font-size: 17px; cursor: pointer; }
+  .nav button:disabled { opacity: .3; }
+  .total { font-size: 56px; font-weight: 700; margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+  .cmp { font-size: 14px; color: var(--hint); margin-bottom: 18px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding: 0 2px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar { width: 100%; background: var(--accent); border-radius: 6px 6px 3px 3px; min-height: 2px; opacity: .9; }
+  .bar.zero { background: var(--bg2); }
+  .num { font-size: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  .day { font-size: 12px; line-height: 14px; height: 14px; color: var(--hint); margin-top: 6px; }
+  .day.cur { color: var(--text); font-weight: 600; }
+  .month .chart { gap: 2px; height: 140px; }
+  .month .num { display: none; }
+  .month .day { font-size: 9px; line-height: 11px; height: 11px; overflow: visible; white-space: nowrap; }
+  .stats { margin-top: 18px; background: var(--bg2); border-radius: 14px; }
+  .row { display: flex; justify-content: space-between; padding: 12px 14px; font-size: 15px; }
+  .row + .row { border-top: 1px solid rgba(128,128,128,.15); }
+  .row span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+</style>
 </head>
 <body>
-  <main>
-    <h1>Hello World</h1>
-    <p id="user"></p>
-  </main>
-  <script>
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u) document.getElementById('user').textContent = 'Привет, ' + u.first_name;
-    }
-  </script>
+  <div class="tabs">
+    <div class="tab on" data-v="day">День</div>
+    <div class="tab" data-v="week">Неделя</div>
+    <div class="tab" data-v="month">Месяц</div>
+  </div>
+
+  <section class="view on" id="v-day">
+    <div class="today">
+      <div class="label" id="todayLabel">Сегодня</div>
+      <div class="big" id="todayCount">0</div>
+      <div class="sub" id="lastTime"></div>
+      <button class="tap" id="tap">+1</button>
+      <button class="undo" id="undo">Отменить последний</button>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="label">Вчера</span><b id="yest">0</b></div>
+      <div class="card"><span class="label">В среднем за 7 дней</span><b id="avg7">0</b></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-week">
+    <div class="head"><h2 id="weekTitle"></h2>
+      <div class="nav"><button id="wPrev">‹</button><button id="wNext">›</button></div></div>
+    <div class="total" id="weekTotal">0</div>
+    <div class="cmp" id="weekCmp"></div>
+    <div class="chart" id="weekChart"></div>
+    <div class="stats" id="weekStats"></div>
+  </section>
+
+  <section class="view month" id="v-month">
+    <div class="head"><h2 id="monthTitle"></h2>
+      <div class="nav"><button id="mPrev">‹</button><button id="mNext">›</button></div></div>
+    <div class="total" id="monthTotal">0</div>
+    <div class="cmp" id="monthCmp"></div>
+    <div class="chart" id="monthChart"></div>
+    <div class="stats" id="monthStats"></div>
+  </section>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const useCloud = !!(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
+
+// ---------- хранилище ----------
+// Данные по месяцам: ключ m_2026_12 -> {"18":5,"19":3}; ключ last -> время последнего нажатия
+const store = {
+  get(keys) {
+    return new Promise(res => {
+      if (useCloud) {
+        tg.CloudStorage.getItems(keys, (err, vals) => res(err ? {} : vals || {}));
+      } else {
+        const out = {};
+        keys.forEach(k => { try { out[k] = localStorage.getItem(k) || ''; } catch (e) { out[k] = ''; } });
+        res(out);
+      }
+    });
+  },
+  set(key, val) {
+    if (useCloud) tg.CloudStorage.setItem(key, val, () => {});
+    else { try { localStorage.setItem(key, val); } catch (e) {} }
+  }
+};
+
+const months = {};       // кэш: "2026_12" -> {day: count}
+let lastTap = 0;
+
+const mKey = d => d.getFullYear() + '_' + String(d.getMonth() + 1).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const mondayOf = d => { const x = startOfDay(d); const wd = (x.getDay() + 6) % 7; return addDays(x, -wd); };
+
+async function loadMonths(dates) {
+  const need = [...new Set(dates.map(mKey))].filter(k => !(k in months));
+  if (!need.length) return;
+  const vals = await store.get(need.map(k => 'm_' + k));
+  need.forEach(k => { try { months[k] = JSON.parse(vals['m_' + k] || '{}'); } catch (e) { months[k] = {}; } });
+}
+const count = d => (months[mKey(d)] || {})[d.getDate()] || 0;
+function setCount(d, n) {
+  const k = mKey(d);
+  months[k] = months[k] || {};
+  if (n > 0) months[k][d.getDate()] = n; else delete months[k][d.getDate()];
+  store.set('m_' + k, JSON.stringify(months[k]));
+}
+
+// ---------- текст ----------
+const MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WD = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c); };
+const fmt1 = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+function cmpText(cur, prev, when) {
+  if (!prev) return cur ? when[0].toUpperCase() + when.slice(1) + ' данных нет' : '';
+  const diff = cur - prev, pct = Math.round(Math.abs(diff) / prev * 100);
+  if (diff === 0) return 'Столько же, сколько ' + when;
+  return (diff < 0 ? 'Меньше' : 'Больше') + ' на ' + Math.abs(diff) + ' (' + pct + '%), чем ' + when;
+}
+function haptic(t) { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} }
+
+// ---------- день ----------
+function renderDay() {
+  const now = new Date();
+  const c = count(now);
+  document.getElementById('todayLabel').textContent = 'Сегодня, ' + now.getDate() + ' ' + MONTHS_GEN[now.getMonth()];
+  document.getElementById('todayCount').textContent = c;
+  const lt = lastTap && startOfDay(new Date(lastTap)).getTime() === startOfDay(now).getTime()
+    ? 'Последний в ' + new Date(lastTap).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+  document.getElementById('lastTime').textContent = lt;
+  document.getElementById('undo').disabled = c === 0;
+  document.getElementById('yest').textContent = count(addDays(now, -1));
+  let s = 0; for (let i = 1; i <= 7; i++) s += count(addDays(now, -i));
+  document.getElementById('avg7').textContent = fmt1(s / 7);
+}
+
+document.getElementById('tap').onclick = () => {
+  const now = new Date();
+  setCount(now, count(now) + 1);
+  lastTap = now.getTime(); store.set('last', String(lastTap));
+  haptic('medium'); renderDay();
+};
+document.getElementById('undo').onclick = () => {
+  const now = new Date(); const c = count(now);
+  if (!c) return;
+  setCount(now, c - 1); haptic('light'); renderDay();
+};
+
+// ---------- неделя ----------
+let weekOffset = 0;
+function bars(el, values, labels, curIdx) {
+  const max = Math.max(1, ...values);
+  el.innerHTML = values.map((v, i) =>
+    '<div class="col"><div class="num">' + (v || '') + '</div>' +
+    '<div class="bar' + (v ? '' : ' zero') + '" style="height:' + (v / max * 100) + '%"></div>' +
+    '<div class="day' + (i === curIdx ? ' cur' : '') + '">' + labels[i] + '</div></div>').join('');
+}
+function statRows(el, rows) {
+  el.innerHTML = rows.map(r => '<div class="row"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>').join('');
+}
+async function renderWeek() {
+  const today = startOfDay(new Date());
+  const mon = addDays(mondayOf(today), weekOffset * 7);
+  const days = [...Array(7)].map((_, i) => addDays(mon, i));
+  const prevDays = days.map(d => addDays(d, -7));
+  await loadMonths(days.concat(prevDays));
+  const vals = days.map(count);
+  const total = vals.reduce((a, b) => a + b, 0);
+  const prevTotal = prevDays.map(count).reduce((a, b) => a + b, 0);
+  const sun = days[6];
+  const title = weekOffset === 0 ? 'Эта неделя' : weekOffset === -1 ? 'Прошлая неделя'
+    : mon.getDate() + ' ' + MONTHS_GEN[mon.getMonth()] + ' – ' + sun.getDate() + ' ' + MONTHS_GEN[sun.getMonth()];
+  document.getElementById('weekTitle').textContent = title;
+  document.getElementById('weekTotal').textContent = total;
+  document.getElementById('weekCmp').textContent = cmpText(total, prevTotal, 'на прошлой неделе');
+  const curIdx = weekOffset === 0 ? (today.getDay() + 6) % 7 : -1;
+  bars(document.getElementById('weekChart'), vals, WD, curIdx);
+  const passed = weekOffset === 0 ? curIdx + 1 : 7;
+  const maxV = Math.max(...vals), maxI = vals.indexOf(maxV);
+  const clean = vals.slice(0, passed).filter(v => v === 0).length;
+  statRows(document.getElementById('weekStats'), [
+    ['В среднем в день', fmt1(total / passed)],
+    ['Больше всего', maxV ? WD[maxI] + ', ' + maxV : '—'],
+    ['Дней без снюса', clean]
+  ]);
+  document.getElementById('wNext').disabled = weekOffset >= 0;
+}
+document.getElementById('wPrev').onclick = () => { weekOffset--; renderWeek(); };
+document.getElementById('wNext').onclick = () => { if (weekOffset < 0) { weekOffset++; renderWeek(); } };
+
+// ---------- месяц ----------
+let monthOffset = 0;
+async function renderMonth() {
+  const today = startOfDay(new Date());
+  const first = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
+  const prevFirst = new Date(first.getFullYear(), first.getMonth() - 1, 1);
+  const nDays = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const prevN = new Date(prevFirst.getFullYear(), prevFirst.getMonth() + 1, 0).getDate();
+  await loadMonths([first, prevFirst]);
+  const days = [...Array(nDays)].map((_, i) => new Date(first.getFullYear(), first.getMonth(), i + 1));
+  const vals = days.map(count);
+  const total = vals.reduce((a, b) => a + b, 0);
+  let prevTotal = 0; for (let i = 1; i <= prevN; i++) prevTotal += (months[mKey(prevFirst)] || {})[i] || 0;
+  const name = MONTHS[first.getMonth()];
+  document.getElementById('monthTitle').textContent =
+    name[0].toUpperCase() + name.slice(1) + (first.getFullYear() !== today.getFullYear() ? ' ' + first.getFullYear() : '');
+  document.getElementById('monthTotal').textContent = total;
+  document.getElementById('monthCmp').textContent = cmpText(total, prevTotal, 'в прошлом месяце');
+  const curIdx = monthOffset === 0 ? today.getDate() - 1 : -1;
+  bars(document.getElementById('monthChart'), vals,
+    days.map(d => (d.getDate() === 1 || d.getDate() % 5 === 0) ? d.getDate() : ''), curIdx);
+  const passed = monthOffset === 0 ? today.getDate() : nDays;
+  const maxV = Math.max(...vals), maxI = vals.indexOf(maxV);
+  const clean = vals.slice(0, passed).filter(v => v === 0).length;
+  statRows(document.getElementById('monthStats'), [
+    ['В среднем в день', fmt1(total / passed)],
+    ['Больше всего', maxV ? (maxI + 1) + ' ' + MONTHS_GEN[first.getMonth()] + ', ' + maxV : '—'],
+    ['Дней без снюса', clean]
+  ]);
+  document.getElementById('mNext').disabled = monthOffset >= 0;
+}
+document.getElementById('mPrev').onclick = () => { monthOffset--; renderMonth(); };
+document.getElementById('mNext').onclick = () => { if (monthOffset < 0) { monthOffset++; renderMonth(); } };
+
+// ---------- вкладки ----------
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t.dataset.v));
+  haptic('light');
+  if (t.dataset.v === 'week') renderWeek();
+  if (t.dataset.v === 'month') renderMonth();
+  if (t.dataset.v === 'day') renderDay();
+});
+
+// ---------- старт ----------
+(async () => {
+  const now = new Date();
+  await loadMonths([now, addDays(now, -7)]);
+  const v = await store.get(['last']);
+  lastTap = parseInt(v.last || '0', 10) || 0;
+  renderDay();
+})();
+// если приложение висит открытым через полночь
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) return;
+  const now = new Date();
+  await loadMonths([now, addDays(now, -7)]);
+  renderDay();
+});
+</script>
 </body>
 </html>
