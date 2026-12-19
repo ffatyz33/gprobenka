@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="catalog.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -92,7 +93,7 @@
   .hero.photo::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 30px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(12px); }
   .hero img { position: absolute; left: 4%; right: 4%; width: 92%; bottom: 22px; z-index: 1; animation: carIn 1s var(--soft) both .1s; }
   @keyframes carIn { from { opacity: 0; transform: translateX(-24px) scale(.96); } }
-  .hero.photo .plate { z-index: 2; top: 14px; bottom: auto; }
+  .hero .plate { z-index: 2; top: 14px; bottom: auto; }
   .hero .plate { position: absolute; right: 14px; bottom: 12px; background: rgba(12,16,15,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 0; }
   .car-title { font-size: 30px; font-weight: 300; margin: 18px 0 0; }
   .plate { display: inline-block; margin-top: 8px; border: 1px solid var(--dim); border-radius: 6px; padding: 3px 8px;
@@ -329,7 +330,7 @@
     <button class="choice press" data-mode="test"><div class="row"><span class="choice-title">Тест</span><span class="mono">Демо</span></div>
       <div class="sub">Прототип с примерами: Volvo на керамике, этапы с фото, запись, чат, обслуживание</div></button>
     <button class="choice main press" data-mode="full"><div class="row"><span class="choice-title">Полноценное приложение</span><span class="mono">Рабочая</span></div>
-      <div class="sub">Настоящие клиенты, машины и заказы</div></button>
+      <div class="sub" id="fullSub">Регистрация по номеру, ваша машина, пробег и график замен сохраняются</div></button>
   </div>
 </section>
 
@@ -403,7 +404,7 @@
     <div class="item press" data-go="loyalty"><span>Накопительная карта</span><span class="val" id="loyCnt"></span></div>
     <div class="item press" data-go="offer"><span>Политика и оферта</span><span class="val">→</span></div>
   </div>
-  <div class="list"><div class="item press" id="demoRow"><span>Демо-данные</span><span class="val" id="demoVal"></span></div></div>
+  <div class="list" id="delWrap"><div class="item press" id="delAcc"><span>Удалить мои данные</span><span class="val">→</span></div></div>
   <div class="list"><div class="item red press" id="logout"><span>Выйти</span></div></div>
 </section>
 
@@ -564,7 +565,7 @@ function addPhotos(o) {
 }
 ORDERS.forEach(addPhotos);
 const DEMO = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS, loyalty: LOYALTY }));
-let mode = 'demo';   // demo: примеры; user: данные зарегистрированного клиента
+let mode = 'demo';   // demo: тест с примерами; full: основное приложение с данными клиента
 let user = null;     // { client, cars, orders, loyalty }
 
 // ---------- хранилище ----------
@@ -582,7 +583,7 @@ const store = {
 };
 const KEYS = ['gw_client', 'gw_cars', 'gw_orders', 'gw_loyalty'];
 function persist() {
-  if (mode !== 'user' || !user) return;
+  if (mode !== 'full' || !user) return;
   store.set('gw_client', JSON.stringify(user.client));
   store.set('gw_cars', JSON.stringify(user.cars));
   store.set('gw_orders', JSON.stringify(user.orders.map(o => ({ ...o, photos: undefined }))));
@@ -597,10 +598,10 @@ function applyData(d) {
 }
 function useDemo() {
   // отцепляем данные клиента от общих массивов, чтобы демо их не затёрло
-  if (mode === 'user' && user) user = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS.map(o => ({ ...o, photos: undefined })), loyalty: LOYALTY }));
+  if (mode === 'full' && user) user = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS.map(o => ({ ...o, photos: undefined })), loyalty: LOYALTY }));
   mode = 'demo'; applyData(JSON.parse(JSON.stringify(DEMO)));
 }
-function useUser() { mode = 'user'; applyData(user); user.cars = CARS; user.orders = ORDERS; user.client = CLIENT; user.loyalty = LOYALTY; }
+function useUser() { mode = 'full'; applyData(user); user.cars = CARS; user.orders = ORDERS; user.client = CLIENT; user.loyalty = LOYALTY; }
 async function loadUser() {
   const v = await store.get(KEYS);
   try {
@@ -648,7 +649,15 @@ const MAINT = [
   { k: 'atf',     name: 'Масло в коробке передач',  km: 60000, mo: 0,  by: 'km' },
   { k: 'belt',    name: 'Ремень ГРМ',               km: 90000, mo: 60, by: 'km', timing: 'belt' },
 ];
-const maintFor = c => MAINT.filter(m => (!m.only || m.only(c.engine)) && (!m.timing || c.timing !== 'chain'));
+// пункты для машины: общий шаблон, поверх него регламент марки и модели из каталога
+function maintFor(c) {
+  const reg = typeof regFor === 'function' ? regFor(c.cat) : null;
+  return MAINT.filter(m => (!m.only || m.only(c.engine)) && (!m.timing || c.timing !== 'chain')).map(m => {
+    const o = reg && reg.items[m.k];
+    return o ? { ...m, km: o.km || m.km, mo: o.mo, src: o.src } : { ...m, src: null };
+  });
+}
+const findMaint = (c, k) => maintFor(c).find(x => x.k === k);
 const monthsSince = ym => { if (!ym) return null; const [y, m] = ym.split('-').map(Number); const n = new Date(); return (n.getFullYear() - y) * 12 + (n.getMonth() + 1 - m); };
 const ymText = ym => { const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1].toLowerCase() + ' ' + y; };
 const plMo = n => n % 10 === 1 && n % 100 !== 11 ? 'месяц' : [2,3,4].includes(n % 10) && ![12,13,14].includes(n % 100) ? 'месяца' : 'месяцев';
@@ -675,13 +684,19 @@ function maintHtml(c) {
     '<div><span class="mono">Скоро</span><b style="color:#ffb020">' + cnt('soon') + '</b></div>' +
     '<div><span class="mono">В норме</span><b style="color:var(--acc)">' + cnt('ok') + '</b></div></div>' +
     '<div class="mt">' + rows.map(({ m, st }) =>
-      '<div class="mt-row press" data-mt="' + m.k + '"><div class="row"><span class="mt-name">' + m.name + '</span><span class="tag ' + st.lv + '">' + st.tag + '</span></div>' +
+      '<div class="mt-row press" data-mt="' + m.k + '"><div class="row"><span class="mt-name">' + m.name + (m.src ? '' : ' <span class="mono" style="font-size:9px;color:var(--dim)">общий</span>') + '</span><span class="tag ' + st.lv + '">' + st.tag + '</span></div>' +
       '<div class="mt-bar lv-' + st.lv + '"><i data-w="' + (st.lv === 'unk' ? 100 : Math.min(100, Math.round(st.frac * 100))) + '"></i></div>' +
       '<div class="sub" style="font-size:13px">' + st.text + '</div></div>').join('') + '</div>' +
-    '<div class="note">Общие интервалы для вашего типа двигателя. Мастер уточнит их под вашу машину.</div>';
+    '<div class="note">' + maintNote(c) + '</div>';
+}
+function maintNote(c) {
+  const reg = typeof regFor === 'function' ? regFor(c.cat) : null;
+  if (!reg) return 'Общие интервалы для вашего типа двигателя. Мастер уточнит их под вашу машину.';
+  return 'Интервалы по регламенту' + (reg.gen ? ' ' + reg.gen : '') + ', источник: ' + reg.srcs.map(x => REG_SOURCES[x]).join(', ') +
+    '. Пункты с пометкой «общий» взяты из типовых интервалов. Мастер уточнит их под вашу машину.';
 }
 function openMaint(k) {
-  const c = carById(carSel), m = MAINT.find(x => x.k === k), st = maintState(c, m);
+  const c = carById(carSel), m = findMaint(c, k), st = maintState(c, m);
   const interval = [m.km ? 'каждые ' + fmtKm(m.km) + ' км' : '', m.mo ? (m.km ? 'или ' : 'каждые ') + m.mo + ' ' + plMo(m.mo) : ''].filter(Boolean).join(' ');
   const last = st.lv === 'unk' ? 'нет данных' : [st.r.km != null ? fmtKm(st.r.km) + ' км' : '', st.r.date ? ymText(st.r.date) : ''].filter(Boolean).join(', ');
   const big = st.lv === 'unk' ? '—' : st.kmFirst ? (st.leftKm < 0 ? '−' : '') + fmtKm(Math.abs(st.leftKm)) + ' км' : (st.leftMo < 0 ? '−' : '') + Math.abs(st.leftMo) + ' мес';
@@ -690,8 +705,9 @@ function openMaint(k) {
     '<div class="big-remain" style="color:' + ({ ok: 'var(--acc)', soon: '#ffb020', over: '#ff5d4f', unk: 'var(--hint)' })[st.lv] + '">' + big + '</div>' +
     '<p style="margin-bottom:16px">' + st.text + '</p>' +
     '<div class="kvs"><div class="kv"><span>Интервал</span><span>' + interval + '</span></div>' +
-    '<div class="kv"><span>Последняя замена</span><span>' + last + '</span></div></div>' +
-    '<button class="btn acc press" id="mtBook">Записаться на замену</button>' +
+    '<div class="kv"><span>Последняя замена</span><span>' + last + '</span></div>' +
+    '<div class="kv"><span>Откуда интервал</span><span>' + (m.src ? REG_SOURCES[m.src] : 'общий шаблон') + '</span></div></div>' +
+    (mode === 'full' ? '<button class="btn acc press" id="mtBook" disabled>Онлайн-запись скоро</button>' : '<button class="btn acc press" id="mtBook">Записаться на замену</button>') +
     '<button class="btn ghost press" id="mtDone">Уже заменил</button>');
   $('mtBook').onclick = () => { location.hash = 'book'; };
   $('mtDone').onclick = () => {
@@ -732,7 +748,7 @@ function renderCar() {
   const c = carById(carSel);
   const active = ORDERS.find(o => o.car === c.id && o.status === 'work');
   const booked = ORDERS.find(o => o.car === c.id && o.status === 'wait');
-  let html = '<div class="hero ' + (c.img ? 'photo' : c.g) + '">' + (c.img ? '<img src="' + c.img + '" alt="">' : '<span class="mono label">Фото авто</span>') + '<span class="plate">' + esc(c.plate) + '</span></div>' +
+  let html = '<div class="hero ' + (c.img ? 'photo' : c.g) + '">' + (c.img ? '<img src="' + c.img + '" alt="">' : '<span class="mono label">' + (mode === 'full' ? 'Фото появится после первого визита' : 'Фото авто') + '</span>') + '<span class="plate">' + esc(c.plate) + '</span></div>' +
     '<div class="car-title">' + esc(c.name) + '</div>' +
     '<div class="grid2"><div class="stat press" id="kmStat" style="cursor:pointer"><span class="mono">Пробег, км</span><b data-count="' + c.km + '">0</b></div>' +
     '<div class="stat"><span class="mono">Последнее ТО</span>' + toHtml(c) + '</div></div>';
@@ -766,6 +782,13 @@ function workCard(o) {
 }
 const parked = [];
 function renderWork() {
+  if (mode === 'full') {
+    $('workBody').innerHTML = '<div class="h1">Сейчас ничего<br>не в работе</div><div class="sub">Когда сдадите машину, здесь будет видно, как идёт работа и фото с каждого этапа.</div>' +
+      '<div class="section"><div class="mono">Наши услуги</div></div>' +
+      Object.keys(SERVICES).map(k => '<div class="svc"><div><div class="svc-name">' + SERVICES[k].name + '</div><div class="sub">' + SERVICES[k].desc + '</div></div></div>').join('') +
+      '<div class="sticky"><button class="btn acc" disabled>Онлайн-запись скоро</button></div>';
+    return;
+  }
   const list = inWork();
   let html = '';
   if (list.length) {
@@ -777,7 +800,7 @@ function renderWork() {
         '<div class="sub">' + SERVICES[k].desc + '</div></div><span class="svc-arrow">→</span></div>').join('') +
       '<div class="sticky"><button class="btn acc press" data-book="">Записаться</button></div>';
   }
-  if (mode !== 'demo') { $('workBody').innerHTML = html; return; }
+  if (mode !== 'demo') { $('workBody').innerHTML = html; return; } // в основном приложении демо-кнопки нет
   html += '<button class="demo mono press" id="demoToggle">Демо: ' + (list.length ? 'машина не сдана' : 'машина сдана') + '</button>';
   $('workBody').innerHTML = html;
   $('demoToggle').onclick = () => {
@@ -897,6 +920,10 @@ function nowTime() { const d = new Date(); return String(d.getHours()).padStart(
 function msgHtml(m) { return '<div class="msg ' + (m.me ? 'me' : 'them') + '">' + esc(m.t) + '<span class="time">' + m.time + '</span></div>'; }
 function scrollChat() { requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })); }
 function renderChat(full) {
+  if (mode === 'full') {
+    $('msgs').innerHTML = '<div class="h1" style="margin-top:8px">Чат скоро</div><div class="sub">Чат с мастерами заработает вместе с онлайн-записью.</div>';
+    return;
+  }
   const box = $('msgs');
   if (full) {
     box.innerHTML = '<div class="mono day-sep">Сегодня</div>' + chat.map(msgHtml).join('') +
@@ -939,16 +966,17 @@ function renderProfile() {
   $('mePhone').textContent = CLIENT.phone;
   $('garageCnt').textContent = CARS.length + ' →';
   $('loyCnt').textContent = fmtKm(LOYALTY.points) + ' →';
-  $('demoVal').textContent = mode === 'demo' ? 'включены' : 'выключены';
-  $('demoRow').style.display = user ? '' : 'none';
+  $('delWrap').style.display = mode === 'full' ? '' : 'none';
 }
-$('demoRow').onclick = () => {
-  haptic('light');
-  if (mode === 'demo') useUser(); else useDemo();
-  renderProfile(); show('profile', 'fade');
+$('delAcc').onclick = () => {
+  haptic('medium');
+  openSheet('<h3>Удалить данные?</h3><p>Профиль, машина, пробег и история замен удалятся. Регистрацию придётся пройти заново</p>' +
+    '<button class="btn acc press" id="delYes" style="background:#ff5d4f">Удалить</button><button class="btn ghost press" id="delNo">Отмена</button>');
+  $('delYes').onclick = () => { store.del(KEYS); user = null; useDemo(); resetOb(); location.hash = ''; };
+  $('delNo').onclick = closeSheet;
 };
 $('meEdit').onclick = () => {
-  if (mode !== 'user') return;
+  if (mode !== 'full') return;
   haptic('light');
   openSheet('<h3>Профиль</h3><p>Так вас увидит мастер</p>' +
     '<div class="opts"><input class="field" id="peFirst" placeholder="Имя" value="' + esc(CLIENT.first) + '">' +
@@ -968,7 +996,7 @@ function renderGarage() {
       (hist.length ? '<div class="mono" style="margin:18px 0 4px">История визитов</div>' + hist.map(o =>
         '<div class="hist press" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div><div class="mono">' + o.date + '</div></div>' + chip('done') + '</div>').join('')
         : '<div class="sub" style="margin-top:14px">Визитов пока не было</div>') + '</div>';
-  }).join('') + '<button class="btn ghost press" style="margin-top:16px" data-book="">Записать другую машину</button>';
+  }).join('') + (mode === 'full' ? '' : '<button class="btn ghost press" style="margin-top:16px" data-book="">Записать другую машину</button>');
 }
 function renderLoyalty() {
   $('loyCard').innerHTML = '<div class="row"><span class="brand" style="font-size:12px">GHOSTWORKS</span><span class="mono">Карта клиента</span></div>' +
@@ -979,9 +1007,9 @@ function renderLoyalty() {
 }
 $('logout').onclick = () => {
   haptic('medium');
-  openSheet('<h3>Выйти из теста?</h3><p>Вернёмся к выбору версии, тест начнётся заново</p>' +
+  openSheet((mode === 'full' ? '<h3>Выйти?</h3><p>Вернёмся к выбору версии. Ваши данные сохранятся</p>' : '<h3>Выйти из теста?</h3><p>Вернёмся к выбору версии, тест начнётся заново</p>') +
     '<button class="btn acc press" id="sheetYes">Выйти</button><button class="btn ghost press" id="sheetNo">Отмена</button>');
-  $('sheetYes').onclick = () => { useDemo(); Object.assign(ob, JSON.parse(JSON.stringify(OB_DEFAULT))); location.hash = ''; };
+  $('sheetYes').onclick = () => { useDemo(); resetOb(); location.hash = ''; };
   $('sheetNo').onclick = closeSheet;
 };
 
@@ -989,7 +1017,33 @@ $('logout').onclick = () => {
 // ---------- регистрация ----------
 // В рабочей версии этот шаг увидит только новый клиент, у которого номера ещё нет в базе.
 const OB_DEFAULT = { step: 0, first: '', last: '', phone: '', name: 'Volvo S60', plate: 'Т 172 СО 797', engine: 'petrol', timing: 'belt', km: '148 320', last_: {} };
+const OB_FULL = { step: 0, first: '', last: '', phone: '', name: '', cat: null, manual: false, plate: '', engine: 'petrol', timing: 'unknown', km: '', last_: {}, q: '' };
+let obFor = 'test';   // для какой версии идёт регистрация
 const ob = JSON.parse(JSON.stringify(OB_DEFAULT));
+function resetOb(kind) { Object.keys(ob).forEach(k => delete ob[k]); Object.assign(ob, JSON.parse(JSON.stringify(kind === 'full' ? OB_FULL : OB_DEFAULT))); }
+function catList(q) {
+  q = (q || '').trim().toLowerCase();
+  const list = q ? CATALOG.filter(c => (c.brand + ' ' + c.model).toLowerCase().includes(q) || c.model.toLowerCase().startsWith(q)) : CATALOG.filter(c => c.top);
+  return list.slice(0, 8);
+}
+function renderCatList() {
+  const box = $('obList'); if (!box) return;
+  const list = catList(ob.q);
+  box.innerHTML = list.map(c => '<button class="opt press' + (ob.cat === c.key ? ' on' : '') + '" data-cat="' + c.key + '"><div class="row"><span class="t-strong">' + c.brand + ' ' + c.model + '</span>' +
+    '<span class="mono">' + (regFor(c.key) ? 'регламент' : '') + '</span></div></button>').join('') +
+    (list.length ? '' : '<div class="sub">Ничего не нашли. Нажмите «Нет в списке» и впишите вручную</div>');
+  box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+    const c = CATALOG.find(x => x.key === b.dataset.cat);
+    ob.cat = c.key; ob.name = c.brand + ' ' + c.model; ob.manual = false; ob.q = ob.name;
+    $('obSearch').value = ob.name; haptic('light'); renderCatList(); renderCatInfo(); validOb();
+  });
+}
+function renderCatInfo() {
+  const el = $('obCatInfo'); if (!el) return;
+  if (!ob.cat) { el.innerHTML = ''; return; }
+  const reg = regFor(ob.cat);
+  el.innerHTML = '<div class="note" style="margin-top:8px">' + (reg ? 'Нашли регламент' + (reg.gen ? ' ' + reg.gen : '') + ', интервалы подставим сами' : 'Для этой модели пока общие интервалы, мастер уточнит') + '</div>';
+}
 const OB_STEPS = 4;
 function obPills(key, opts) {
   return '<div class="pills">' + opts.map(([v, t]) => '<button class="pill press' + (ob[key] === v ? ' on' : '') + '" data-ob="' + key + '" data-v="' + v + '">' + t + '</button>').join('') + '</div>';
@@ -999,20 +1053,34 @@ function renderOb(back) {
   $('obBack').style.visibility = ob.step ? 'visible' : 'hidden';
   let h = '';
   if (ob.step === 0) h = '<h2>Как вас зовут?</h2><p class="lead">Так мастер будет к вам обращаться</p>' +
-    '<input class="field" id="obFirst" placeholder="Имя" value="' + esc(ob.first) + '"><input class="field" id="obLast" placeholder="Фамилия" value="' + esc(ob.last) + '">';
-  if (ob.step === 1) h = '<h2>Ваш автомобиль</h2><p class="lead">По типу двигателя подберём интервалы обслуживания</p>' +
+    '<input class="field" id="obFirst" placeholder="Имя" value="' + esc(ob.first) + '"><input class="field" id="obLast" placeholder="Фамилия" value="' + esc(ob.last) + '">' +
+    (obFor === 'full' ? '<div class="mono ob-label">Телефон</div><input class="field" id="obPhone" type="tel" inputmode="tel" placeholder="+7 900 000 00 00" value="' + esc(ob.phone) + '">' +
+      '<div class="note">По номеру мастер найдёт вас, когда вы приедете</div>' : '');
+  if (ob.step === 1 && obFor === 'full') h = '<h2>Ваш автомобиль</h2><p class="lead">Выберите модель, подставим интервалы замен по регламенту</p>' +
+    (ob.manual
+      ? '<input class="field" id="obName" placeholder="Марка и модель" value="' + esc(ob.name) + '"><button class="link press" id="obToList" style="margin:10px 0 4px">Выбрать из списка</button>'
+      : '<input class="field" id="obSearch" placeholder="Например, Kia Rio" value="' + esc(ob.q) + '" autocomplete="off">' +
+        '<div class="mono ob-label" id="obListTitle">' + (ob.q ? 'Нашли' : 'Чаще всего в Москве') + '</div><div class="opts" id="obList"></div>' +
+        '<div id="obCatInfo"></div><button class="link press" id="obManual" style="margin:14px 0 4px">Нет в списке</button>') +
+    '<div class="mono ob-label">Госномер</div><input class="field" id="obPlate" placeholder="А 123 ВС 777" value="' + esc(ob.plate) + '">' +
+    '<div class="mono ob-label">Двигатель</div>' + obPills('engine', [['petrol', 'Бензин'], ['diesel', 'Дизель'], ['hybrid', 'Гибрид']]) +
+    '<div class="mono ob-label">Привод ГРМ</div>' + obPills('timing', [['belt', 'Ремень'], ['chain', 'Цепь'], ['unknown', 'Не знаю']]);
+  else if (ob.step === 1) h = '<h2>Ваш автомобиль</h2><p class="lead">По типу двигателя подберём интервалы обслуживания</p>' +
     '<input class="field" id="obName" placeholder="Марка и модель" value="' + esc(ob.name) + '"><input class="field" id="obPlate" placeholder="Госномер" value="' + esc(ob.plate) + '">' +
     '<div class="mono ob-label">Двигатель</div>' + obPills('engine', [['petrol', 'Бензин'], ['diesel', 'Дизель'], ['hybrid', 'Гибрид']]) +
     '<div class="mono ob-label">Привод ГРМ</div>' + obPills('timing', [['belt', 'Ремень'], ['chain', 'Цепь'], ['unknown', 'Не знаю']]);
   if (ob.step === 2) h = '<h2>Пробег сейчас</h2><p class="lead">Посмотрите на одометр. Раз в месяц бот напомнит обновить цифру</p>' +
     '<input class="bignum" id="obKm" inputmode="numeric" value="' + ob.km + '"><div class="mono unit">км</div>';
   if (ob.step === 3) {
-    const car = { engine: ob.engine, timing: ob.timing };
+    const car = { engine: ob.engine, timing: ob.timing, cat: obFor === 'full' ? ob.cat : null };
     h = '<h2>Когда меняли?</h2><p class="lead">Укажите хотя бы примерно. Если не помните, отметьте, проверим на первом визите</p>' +
       maintFor(car).map(m => {
         const v = ob.last_[m.k] || {};
+        const iv = [m.km && m.by === 'km' ? fmtKm(m.km) + ' км' : '', m.mo ? m.mo + ' мес' : ''].filter(Boolean).join(' / ');
         return '<div class="lr' + (v.unknown ? ' unk' : '') + '" data-lr="' + m.k + '"><div class="lr-top"><span class="mt-name">' + m.name + '</span>' +
-          '<span class="mono">' + (m.by === 'km' ? 'пробег' : 'месяц') + '</span></div><div class="lr-in">' +
+          '<span class="mono">' + (m.by === 'km' ? 'пробег' : 'месяц') + '</span></div>' +
+          (obFor === 'full' ? '<div class="sub" style="font-size:12px;margin-top:2px">Меняют раз в ' + iv + (m.src ? '' : ', общий интервал') + '</div>' : '') +
+          '<div class="lr-in">' +
           (m.by === 'km' ? '<input inputmode="numeric" placeholder="Например, 140 000" value="' + (v.km != null ? fmtKm(v.km) : '') + '">'
                          : '<input type="month" value="' + (v.date || '') + '">') +
           '<button class="nm press' + (v.unknown ? ' on' : '') + '">Не помню</button></div></div>';
@@ -1020,11 +1088,14 @@ function renderOb(back) {
   }
   $('obBody').innerHTML = '<div class="ob-step' + (back ? ' back' : '') + '">' + h + '</div>';
   $('obNext').textContent = ob.step === OB_STEPS - 1 ? 'Готово' : 'Дальше';
-  bindOb(); validOb();
+  bindOb(); renderCatList(); renderCatInfo(); validOb();
+  if ($('obManual')) $('obManual').onclick = () => { saveOb(); ob.manual = true; ob.cat = null; ob.name = ''; renderOb(); };
+  if ($('obToList')) $('obToList').onclick = () => { saveOb(); ob.manual = false; ob.name = ''; renderOb(); };
 }
 function bindOb() {
   $('obBody').querySelectorAll('[data-ob]').forEach(b => b.onclick = () => { ob[b.dataset.ob] = b.dataset.v; haptic('light'); pick(b.parentNode, b); });
   $('obBody').querySelectorAll('input').forEach(i => i.oninput = () => {
+    if (i.id === 'obSearch') { ob.q = i.value; ob.cat = null; ob.name = ''; $('obListTitle').textContent = ob.q ? 'Нашли' : 'Чаще всего в Москве'; renderCatList(); renderCatInfo(); validOb(); return; }
     if (i.id === 'obKm' || i.inputMode === 'numeric') { const v = i.value.replace(/\D/g, '').slice(0, 7); i.value = v ? fmtKm(+v) : ''; }
     saveOb(); validOb();
   });
@@ -1034,8 +1105,8 @@ function bindOb() {
 }
 function saveOb() {
   const v = id => $(id) ? $(id).value.trim() : null;
-  if (ob.step === 0) { ob.first = v('obFirst'); ob.last = v('obLast'); }
-  if (ob.step === 1) { ob.name = v('obName'); ob.plate = v('obPlate'); }
+  if (ob.step === 0) { ob.first = v('obFirst'); ob.last = v('obLast'); if ($('obPhone')) ob.phone = v('obPhone'); }
+  if (ob.step === 1) { if ($('obName')) ob.name = v('obName'); ob.plate = v('obPlate'); }
   if (ob.step === 2) ob.km = v('obKm');
   if (ob.step === 3) $('obBody').querySelectorAll('[data-lr]').forEach(row => {
     const k = row.dataset.lr, inp = row.querySelector('input');
@@ -1046,7 +1117,7 @@ function saveOb() {
 }
 function validOb() {
   let ok = true;
-  if (ob.step === 0) ok = !!(ob.first && ob.last);
+  if (ob.step === 0) ok = !!(ob.first && ob.last) && (obFor !== 'full' || String(ob.phone).replace(/\D/g, '').length >= 10);
   if (ob.step === 1) ok = !!(ob.name && ob.plate);
   if (ob.step === 2) ok = +String(ob.km).replace(/\D/g, '') > 0;
   if (ob.step === 3) ok = [...$('obBody').querySelectorAll('[data-lr]')].every(r => r.classList.contains('unk') || r.querySelector('input').value);
@@ -1055,6 +1126,19 @@ function validOb() {
 $('obNext').onclick = () => {
   saveOb();
   if (ob.step < OB_STEPS - 1) { ob.step++; haptic('light'); renderOb(); window.scrollTo(0, 0); return; }
+  if (obFor === 'full') {
+    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    const c = { id: 'c1', name: ob.name, cat: ob.cat, plate: ob.plate.toUpperCase(), g: 'g3', engine: ob.engine, timing: ob.timing,
+      km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {} };
+    maintFor(c).forEach(m => { const v = ob.last_[m.k] || {}; c.maint[m.k] = Object.keys(v).length ? v : { unknown: true }; });
+    user = {
+      client: { first: ob.first, last: ob.last, phone: ob.phone, tgId: tgUser ? tgUser.id : null, since: Date.now() },
+      cars: [c], orders: [],
+      loyalty: { points: 0, visits: 0, num: String(tgUser ? tgUser.id : Date.now()).slice(-8).replace(/(\d{4})(\d{4})/, '$1 $2') },
+    };
+    useUser(); persist(); notify('success'); location.hash = 'tab/car';
+    return;
+  }
   // тест: данные регистрации подставляются в демо-машину и нигде не сохраняются
   CLIENT.first = ob.first; CLIENT.last = ob.last; if (ob.phone) CLIENT.phone = ob.phone;
   const c = CARS[0];
@@ -1160,7 +1244,13 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-car]'); if (c) { if (carSel !== c.dataset.car) { carSel = c.dataset.car; haptic('light'); renderCar(); show('car', 'fade'); } return; }
   const t = e.target.closest('[data-tab]'); if (t) { if (current !== t.dataset.tab) { haptic('light'); location.hash = 'tab/' + t.dataset.tab; } return; }
   const md = e.target.closest('[data-mode]');
-  if (md) { haptic('medium'); if (md.dataset.mode === 'test') { useDemo(); location.hash = 'login'; } else location.hash = 'full'; return; }
+  if (md) {
+    haptic('medium');
+    if (md.dataset.mode === 'test') { useDemo(); obFor = 'test'; resetOb('test'); location.hash = 'login'; }
+    else if (user) { useUser(); location.hash = 'tab/car'; }
+    else { useDemo(); obFor = 'full'; resetOb('full'); location.hash = 'login'; }
+    return;
+  }
   if (e.target.closest('[data-home]')) { haptic('light'); location.hash = ''; return; }
   if (e.target.closest('[data-back]')) goBack();
 });
@@ -1169,7 +1259,7 @@ function goBack() { location.hash = backTo || 'tab/' + lastTab; }
 function updateBadges() {
   const n = inWork().length;
   $('workBadge').textContent = n; $('workBadge').classList.toggle('on', n > 0);
-  $('chatBadge').textContent = chatUnread; $('chatBadge').classList.toggle('on', chatUnread > 0);
+  $('chatBadge').textContent = chatUnread; $('chatBadge').classList.toggle('on', chatUnread > 0 && mode !== 'full');
 }
 
 // ---------- экраны и маршруты ----------
@@ -1221,6 +1311,7 @@ function route() {
   if (page === 'garage') renderGarage();
   if (page === 'loyalty') renderLoyalty();
   if (page === 'onboard') renderOb();
+  if (page === 'login') $('demoLink').style.display = obFor === 'full' ? 'none' : '';
   // куда ведёт «назад»
   if (TABS.includes(page) || ['start', 'full', 'login', 'onboard'].includes(page)) backTo = null;
   else if (SUBS[page]) backTo = SUBS[page];
@@ -1252,6 +1343,7 @@ $('demoLink').onclick = () => { useDemo(); location.hash = 'tab/car'; };
 if (tg && tg.BackButton) tg.BackButton.onClick(() => { if ($('viewer').classList.contains('on')) closeViewer(); else goBack(); });
 window.addEventListener('hashchange', route);
 useDemo();
+loadUser().then(ok => { if (ok && $('fullSub')) $('fullSub').textContent = 'Вы зарегистрированы: ' + user.client.first + ', ' + (user.cars[0] ? user.cars[0].name : ''); });
 if (location.hash && !['#login', '#onboard', '#full'].includes(location.hash) && !location.hash.startsWith('#tab') && !location.hash.startsWith('#order')) location.hash = '';
 route();
 </script>
