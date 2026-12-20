@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=7"></script>
+<script src="catalog.js?v=8"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -680,7 +680,8 @@ function useDemo() {
   if (mode === 'full' && user) user = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS.map(o => ({ ...o, photos: undefined })), loyalty: LOYALTY }));
   mode = 'demo'; applyData(JSON.parse(JSON.stringify(DEMO)));
 }
-function useUser() { mode = 'full'; applyData(user); user.cars = CARS; user.orders = ORDERS; user.client = CLIENT; user.loyalty = LOYALTY; }
+function setLastMode(m) { try { m ? sessionStorage.setItem('gw_mode', m) : sessionStorage.removeItem('gw_mode'); } catch (e) {} }
+function useUser() { setLastMode('full'); mode = 'full'; applyData(user); user.cars = CARS; user.orders = ORDERS; user.client = CLIENT; user.loyalty = LOYALTY; }
 async function loadUser() {
   const v = await store.get(KEYS);
   try {
@@ -942,22 +943,22 @@ function carSpec(c) {
 let carSel = 'c1';
 function renderCar() {
   if (!carById(carSel) && CARS[0]) carSel = CARS[0].id;
-  if (!CARS.length) { $('carSwitch').innerHTML = ''; if (mode !== 'full') { $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub">В тесте все машины удалены. Выйдите в кабинете, и тест начнётся заново</div>'; return; } $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub" style="margin-bottom:18px">Добавьте автомобиль, чтобы следить за пробегом и заменами</div><button class="btn acc press" id="emptyAdd">Добавить машину</button>';
-    $('emptyAdd').onclick = () => { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }; return; }
-  $('carSwitch').innerHTML = (CARS.length > 1 || mode === 'full' ? CARS.map(c =>
-    '<button class="pill press' + (c.id === carSel ? ' on' : '') + '" data-car="' + c.id + '">' + esc(c.name) + '</button>').join('') : '') +
-    (mode === 'full' ? '<button class="pill press add" id="addCar" aria-label="Добавить машину">+</button>' : '');
-  if ($('addCar')) $('addCar').onclick = () => { haptic('light'); obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; };
+  if (!CARS.length) { $('carSwitch').innerHTML = ''; $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub" style="margin-bottom:18px">Добавьте автомобиль, чтобы следить за пробегом и заменами</div><button class="btn acc press" id="emptyAdd">Добавить машину</button>';
+    $('emptyAdd').onclick = () => { obFor = mode === 'full' ? 'full' : 'test'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }; return; }
+  $('carSwitch').innerHTML = (CARS.map(c =>
+    '<button class="pill press' + (c.id === carSel ? ' on' : '') + '" data-car="' + c.id + '">' + esc(c.name) + '</button>').join('')) +
+    '<button class="pill press add" id="addCar" aria-label="Добавить машину">+</button>';
+  if ($('addCar')) $('addCar').onclick = () => { haptic('light'); obFor = mode === 'full' ? 'full' : 'test'; obAdd = true; resetOb('full'); location.hash = 'onboard'; };
   const c = carById(carSel);
   const active = ORDERS.find(o => o.car === c.id && o.status === 'work');
   const booked = ORDERS.find(o => o.car === c.id && o.status === 'wait');
   const heroCls = c.photoData ? 'userphoto' : c.img ? 'photo' : c.g;
   const heroIn = c.photoData ? '<img src="' + c.photoData + '" alt="">' : c.img ? '<img src="' + c.img + '" alt="">'
-    : '<span class="mono label">' + (mode === 'full' ? 'Нажмите, чтобы добавить фото' : 'Фото авто') + '</span>';
-  let html = '<div class="hero ' + heroCls + (mode === 'full' ? ' press" id="heroPh' : '') + '">' + heroIn + '<span class="plate">' + esc(c.plate) + '</span></div>' +
+    : '<span class="mono label">Нажмите, чтобы добавить фото</span>';
+  let html = '<div class="hero ' + heroCls + ' press" id="heroPh">' + heroIn + '<span class="plate">' + esc(c.plate) + '</span></div>' +
     '<div class="row" style="align-items:flex-end"><div class="car-title">' + esc(c.name) + '</div><button class="more press" id="carMore" aria-label="Действия с машиной">•••</button></div>' + (carSpec(c) ? '<div class="mono" style="margin-top:6px">' + esc(carSpec(c)) + '</div>' : '') +
     '<div class="quick-row"><button class="qa press" id="qaKm"><b>+</b>Пробег</button><button class="qa press" id="qaNote"><b>+</b>Напоминание</button>' +
-      (mode === 'full' ? '<button class="qa press" id="qaPh"><b>+</b>Фото</button>' : '') + '</div>';
+      '<button class="qa press" id="qaPh"><b>+</b>Фото</button></div>';
   if (active) {
     const p = progress(active), steps = SERVICES[active.service].steps;
     html += '<div class="status live press" data-o="' + active.id + '"><div class="row"><span class="t-strong">' + SERVICES[active.service].name + '</span>' + chip('work') + '</div>' +
@@ -973,7 +974,7 @@ function renderCar() {
   $('carMore').onclick = () => {
     haptic('light');
     openSheet('<div class="mono" style="text-align:center">' + esc(c.plate) + '</div><h3 style="margin-top:6px">' + esc(c.name) + '</h3><p>' + (esc(carSpec(c)) || '&nbsp;') + '</p>' +
-      (mode === 'full' ? '<button class="btn ghost press" id="cmPh">' + (c.photoData ? 'Заменить фото' : 'Добавить фото') + '</button>' : '') +
+      '<button class="btn ghost press" id="cmPh">' + (c.photoData || c.img ? 'Заменить фото' : 'Добавить фото') + '</button>' +
       '<button class="btn ghost press" id="cmKm">Обновить пробег</button>' +
       '<button class="btn ghost press" id="cmDel" style="color:var(--red)">Удалить машину</button>');
     if ($('cmPh')) $('cmPh').onclick = () => { closeSheet(); pickPhoto(data => { c.photoData = data; savePhoto(c); notify('success'); renderCar(); show('car', 'fade'); }); };
@@ -1192,7 +1193,7 @@ $('delAcc').onclick = () => {
   haptic('medium');
   openSheet('<h3>Удалить данные?</h3><p>Профиль, машина, пробег и история замен удалятся. Регистрацию придётся пройти заново</p>' +
     '<button class="btn acc press" id="delYes" style="background:#ff4b3e">Удалить</button><button class="btn ghost press" id="delNo">Отмена</button>');
-  $('delYes').onclick = () => { store.del(KEYS); user = null; useDemo(); resetOb(); location.hash = ''; };
+  $('delYes').onclick = () => { store.del(KEYS); user = null; useDemo(); setLastMode(null); resetOb(); location.hash = ''; };
   $('delNo').onclick = closeSheet;
 };
 $('meEdit').onclick = () => {
@@ -1217,8 +1218,8 @@ function renderGarage() {
         '<div class="hist press" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div><div class="mono">' + o.date + '</div></div>' + chip('done') + '</div>').join('')
         : '<div class="sub" style="margin-top:14px">Визитов пока не было</div>') +
       '<button class="link press" data-del="' + c.id + '" style="color:var(--red);margin-top:14px">Удалить из гаража</button></div>';
-  }).join('') + (mode === 'full' ? '<button class="btn ghost press" style="margin-top:16px" id="gAdd">Добавить машину</button>' : '<button class="btn ghost press" style="margin-top:16px" data-book="">Записать другую машину</button>');
-  if ($('gAdd')) $('gAdd').onclick = () => { haptic('light'); obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; };
+  }).join('') + '<button class="btn ghost press" style="margin-top:16px" id="gAdd">Добавить машину</button>';
+  if ($('gAdd')) $('gAdd').onclick = () => { haptic('light'); obFor = mode === 'full' ? 'full' : 'test'; obAdd = true; resetOb('full'); location.hash = 'onboard'; };
   $('garageBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => delCar(b.dataset.del));
 }
 function delCar(id, fromCar) {
@@ -1232,7 +1233,7 @@ function delCar(id, fromCar) {
     if (c.photoParts) store.del(Array.from({ length: c.photoParts }, (_, i) => 'gw_ph_' + c.id + '_' + i));
     CARS.splice(CARS.indexOf(c), 1); persist(); notify('success'); closeSheet();
     if (!CARS.length) {
-      setTimeout(() => { if (mode === 'full') { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; } else { renderCar(); show('car', 'fade'); } }, 300);
+      setTimeout(() => { obFor = mode === 'full' ? 'full' : 'test'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }, 300);
       return;
     }
     if (carSel === id) carSel = CARS[0].id;
@@ -1250,14 +1251,14 @@ $('logout').onclick = () => {
   haptic('medium');
   openSheet((mode === 'full' ? '<h3>Выйти?</h3><p>Вернёмся к выбору версии. Ваши данные сохранятся</p>' : '<h3>Выйти из теста?</h3><p>Вернёмся к выбору версии, тест начнётся заново</p>') +
     '<button class="btn acc press" id="sheetYes">Выйти</button><button class="btn ghost press" id="sheetNo">Отмена</button>');
-  $('sheetYes').onclick = () => { useDemo(); resetOb(); location.hash = ''; };
+  $('sheetYes').onclick = () => { useDemo(); setLastMode(null); resetOb(); location.hash = ''; };
   $('sheetNo').onclick = closeSheet;
 };
 
 
 // ---------- регистрация ----------
 // В рабочей версии этот шаг увидит только новый клиент, у которого номера ещё нет в базе.
-const OB_DEFAULT = { step: 0, first: '', last: '', phone: '', name: 'Volvo S60', plate: 'Т 172 СО 797', engine: 'petrol', timing: 'belt', km: '148 320', last_: {} };
+const OB_DEFAULT = { step: 0, first: '', last: '', phone: '', name: 'Volvo S60', cat: 'Volvo|S60', manual: false, gen: '', year: '', plate: 'Т 172 СО 797', engine: 'petrol', vol: '', hp: '', gear: '', timing: 'belt', km: '148 320', last_: {}, q: 'Volvo S60', photo: null };
 const OB_FULL = { step: 0, first: '', last: '', phone: '', name: '', cat: null, manual: false, gen: '', year: '', plate: '', engine: 'petrol', vol: '', hp: '', gear: '', timing: 'unknown', km: '', last_: {}, q: '', photo: null };
 let obFor = 'test';   // для какой версии идёт регистрация
 const ob = JSON.parse(JSON.stringify(OB_DEFAULT));
@@ -1287,7 +1288,7 @@ function renderCatInfo() {
 }
 // шаги регистрации: тест, основное приложение и добавление ещё одной машины
 let obAdd = false;
-const obSteps = () => obFor !== 'full' ? ['name', 'car', 'km', 'last'] : obAdd ? ['model', 'engine', 'km', 'last'] : ['name', 'model', 'engine', 'km', 'last'];
+const obSteps = () => obAdd ? ['model', 'engine', 'km', 'last'] : ['name', 'model', 'engine', 'km', 'last'];
 const obKey = () => obSteps()[ob.step];
 const YEARS = Array.from({ length: 2026 - 1989 }, (_, i) => 2026 - i);
 function obPills(key, opts) {
@@ -1305,7 +1306,7 @@ function renderOb(back) {
   let h = '';
   if (key === 'name') h = '<h2>Как вас зовут?</h2><p class="lead">Так мастер будет к вам обращаться</p>' +
     '<input class="field" id="obFirst" placeholder="Имя" value="' + esc(ob.first) + '"><input class="field" id="obLast" placeholder="Фамилия" value="' + esc(ob.last) + '">' +
-    (obFor === 'full' ? '<div class="mono ob-label">Телефон</div><input class="field" id="obPhone" type="tel" inputmode="tel" placeholder="+7 900 000 00 00" value="' + esc(ob.phone) + '">' +
+    (true ? '<div class="mono ob-label">Телефон</div><input class="field" id="obPhone" type="tel" inputmode="tel" placeholder="+7 900 000 00 00" value="' + esc(ob.phone) + '">' +
       '<div class="note">По номеру мастер найдёт вас, когда вы приедете</div>' : '');
   if (key === 'model') h = '<h2>' + (obAdd ? 'Новая машина' : 'Ваш автомобиль') + '</h2><p class="lead">Выберите марку и модель, интервалы замен подставим по регламенту</p>' +
     (ob.manual
@@ -1329,17 +1330,17 @@ function renderOb(back) {
     '<div class="mono ob-label">Привод ГРМ</div>' + obPills('timing', TIMING_PILLS);
   if (key === 'km') h = '<h2>Пробег сейчас</h2><p class="lead">Посмотрите на одометр. Раз в месяц бот напомнит обновить цифру</p>' +
     '<input class="bignum" id="obKm" inputmode="numeric" value="' + ob.km + '"><div class="mono unit">км</div>' +
-    (obFor === 'full' ? '<div class="mono ob-label" style="margin-top:30px">Фото машины</div>' +
+    (true ? '<div class="mono ob-label" style="margin-top:30px">Фото машины</div>' +
       '<div class="ob-photo press" id="obPhoto">' + (ob.photo ? '<img src="' + ob.photo + '" alt="">' : '<span class="sub">Загрузить фото</span><span class="mono">необязательно</span>') + '</div>' : '');
   if (key === 'last') {
-    const car = { engine: ob.engine, timing: ob.timing, cat: obFor === 'full' ? ob.cat : null };
+    const car = { engine: ob.engine, timing: ob.timing, cat: ob.cat };
     h = '<h2>Когда меняли?</h2><p class="lead">Укажите хотя бы примерно. Если не помните, отметьте, проверим на первом визите</p>' +
       maintFor(car).map(m => {
         const v = ob.last_[m.k] || {};
         const iv = [m.km && m.by === 'km' ? fmtKm(m.km) + ' км' : '', m.mo ? m.mo + ' мес' : ''].filter(Boolean).join(' / ');
         return '<div class="lr' + (v.unknown ? ' unk' : '') + '" data-lr="' + m.k + '"><div class="lr-top"><span class="mt-name">' + m.name + '</span>' +
           '<span class="mono">' + (m.by === 'km' ? 'пробег' : 'месяц') + '</span></div>' +
-          (obFor === 'full' ? '<div class="sub" style="font-size:12px;margin-top:2px">Меняют раз в ' + iv + (m.src ? '' : ', общий интервал') + '</div>' : '') +
+          (true ? '<div class="sub" style="font-size:12px;margin-top:2px">Меняют раз в ' + iv + (m.src ? '' : ', общий интервал') + '</div>' : '') +
           '<div class="lr-in">' +
           (m.by === 'km' ? '<input inputmode="numeric" placeholder="Например, 140 000" value="' + (v.km != null ? fmtKm(v.km) : '') + '">'
                          : '<input type="month" value="' + (v.date || '') + '">') +
@@ -1401,7 +1402,7 @@ function carFromOb(id) {
 $('obNext').onclick = () => {
   saveOb();
   if (ob.step < obSteps().length - 1) { ob.step++; haptic('light'); renderOb(); window.scrollTo(0, 0); return; }
-  if (obFor === 'full' && obAdd) {
+  if (obAdd) {
     const c = carFromOb('c' + Date.now().toString(36));
     CARS.push(c); persist(); savePhoto(c);
     obAdd = false; carSel = c.id; notify('success'); location.hash = 'tab/car';
@@ -1418,11 +1419,11 @@ $('obNext').onclick = () => {
     useUser(); persist(); savePhoto(CARS[0]); notify('success'); location.hash = 'tab/car';
     return;
   }
-  // тест: данные регистрации подставляются в демо-машину и нигде не сохраняются
+  // тест: машина из регистрации встаёт на место первой демо-машины, заказы и примеры остаются, ничего не сохраняется
   CLIENT.first = ob.first; CLIENT.last = ob.last; if (ob.phone) CLIENT.phone = ob.phone;
-  const c = CARS[0];
-  Object.assign(c, { name: ob.name, plate: ob.plate.toUpperCase(), engine: ob.engine, timing: ob.timing, km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {} });
-  maintFor(c).forEach(m => { const v = ob.last_[m.k] || {}; c.maint[m.k] = Object.keys(v).length ? v : { unknown: true }; });
+  const old = CARS[0], c = carFromOb(old.id);
+  if (!c.photoData && c.cat === 'Volvo|S60' && old.img) c.img = old.img;
+  c.notes = old.notes || []; CARS[0] = c;
   carSel = c.id; notify('success'); location.hash = 'tab/car';
 };
 $('obBack').onclick = () => {
@@ -1566,7 +1567,7 @@ document.addEventListener('click', e => {
   const md = e.target.closest('[data-mode]');
   if (md) {
     haptic('medium');
-    if (md.dataset.mode === 'test') { useDemo(); obFor = 'test'; obAdd = false; resetOb('test'); location.hash = 'login'; }
+    if (md.dataset.mode === 'test') { useDemo(); setLastMode('test'); obFor = 'test'; obAdd = false; resetOb('test'); location.hash = 'login'; }
     else userReady.then(() => {
       if (user) { useUser(); location.hash = 'tab/car'; }
       else { useDemo(); obFor = 'full'; obAdd = false; resetOb('full'); location.hash = 'login'; }
@@ -1668,8 +1669,13 @@ window.addEventListener('hashchange', route);
 useDemo();
 const userReady = loadUser().then(async ok => { if (ok) await loadPhotos(user.cars); return ok; });
 userReady.then(ok => { if (ok && $('fullSub')) $('fullSub').textContent = 'Вы зарегистрированы: ' + user.client.first + ', ' + (user.cars[0] ? user.cars[0].name : ''); });
-if (location.hash && !['#login', '#onboard', '#full'].includes(location.hash) && !location.hash.startsWith('#tab') && !location.hash.startsWith('#order')) location.hash = '';
-route();
+// После обновления страницы возвращаемся в ту версию, где был человек.
+// sessionStorage живёт до закрытия мини-приложения, поэтому новый запуск снова начинается с выбора версии.
+const lastMode = (() => { try { return sessionStorage.getItem('gw_mode'); } catch (e) { return null; } })();
+const h0 = location.hash.replace('#', '');
+const inApp = h0 && !h0.startsWith('tgWebApp') && !['login', 'onboard', 'full', 'start'].includes(h0);
+if (inApp && lastMode === 'full') userReady.then(ok => { if (ok) useUser(); else location.hash = ''; route(); });
+else { if (!(inApp && lastMode === 'test')) location.hash = ''; route(); }
 </script>
 </body>
 </html>
