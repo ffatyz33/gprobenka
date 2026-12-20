@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=5"></script>
+<script src="catalog.js?v=7"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -91,7 +91,14 @@
   .pill.on { border-color: var(--acc); color: var(--acc); }
   .hero { height: 220px; border-radius: 22px; position: relative; overflow: hidden; }
   .hero .label { position: absolute; left: 14px; bottom: 14px; }
-  .hero.photo { background: radial-gradient(70% 85% at 50% 32%, #3a443f 0%, #1e2522 55%, #131917 100%); }
+  .hero.photo { background: #070908; isolation: isolate; }
+  .hero.photo::before { content: ""; position: absolute; inset: -20%; z-index: -1;
+    background:
+      radial-gradient(65% 55% at 50% 96%, rgba(212,255,26,.95) 0%, rgba(212,255,26,.35) 42%, rgba(212,255,26,0) 72%),
+      radial-gradient(45% 40% at 88% 8%, rgba(255,122,26,.45) 0%, rgba(255,122,26,0) 70%),
+      radial-gradient(50% 45% at 8% 20%, rgba(40,210,170,.22) 0%, rgba(40,210,170,0) 70%);
+    animation: heroGlow 9s ease-in-out infinite alternate, glowUp 1.4s var(--soft) both .1s; }
+  @keyframes heroGlow { 50% { transform: translate(-3%, 2%) scale(1.06); } 100% { transform: translate(3%, -1%) scale(1.02); } }
   .hero.photo::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 30px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(12px); }
   .hero img { position: absolute; left: 4%; right: 4%; width: 92%; bottom: 22px; z-index: 1; animation: carIn 1s var(--soft) both .1s; }
   @keyframes carIn { from { opacity: 0; transform: translateX(-24px) scale(.96); } }
@@ -192,6 +199,7 @@
   .sheet h3 { text-align: center; font-weight: 500; font-size: 22px; margin: 0 0 6px; }
   .sheet p { text-align: center; color: var(--hint); margin: 0 0 22px; }
   .sheet .btn + .btn { margin-top: 8px; }
+  .sheet .btn.ghost { background: var(--s2); }
 
   /* чат */
   #s-chat { padding-bottom: 70px; }
@@ -280,6 +288,7 @@
   /* фото клиента и прочее */
   .hero.userphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: none; }
   .hero.userphoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 40%); }
+  .more { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--s1); color: var(--hint); font-size: 11px; letter-spacing: 1px; cursor: pointer; margin-bottom: 2px; }
   .pill.add { width: 38px; padding: 7px 0; font-size: 18px; line-height: 1; color: var(--acc); border-color: var(--dim); }
   .ob-photo { height: 180px; border-radius: 18px; border: 1px dashed var(--dim); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; cursor: pointer; position: relative; }
   .ob-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -933,7 +942,7 @@ function carSpec(c) {
 let carSel = 'c1';
 function renderCar() {
   if (!carById(carSel) && CARS[0]) carSel = CARS[0].id;
-  if (!CARS.length) { $('carSwitch').innerHTML = ''; $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub" style="margin-bottom:18px">Добавьте автомобиль, чтобы следить за пробегом и заменами</div><button class="btn acc press" id="emptyAdd">Добавить машину</button>';
+  if (!CARS.length) { $('carSwitch').innerHTML = ''; if (mode !== 'full') { $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub">В тесте все машины удалены. Выйдите в кабинете, и тест начнётся заново</div>'; return; } $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub" style="margin-bottom:18px">Добавьте автомобиль, чтобы следить за пробегом и заменами</div><button class="btn acc press" id="emptyAdd">Добавить машину</button>';
     $('emptyAdd').onclick = () => { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }; return; }
   $('carSwitch').innerHTML = (CARS.length > 1 || mode === 'full' ? CARS.map(c =>
     '<button class="pill press' + (c.id === carSel ? ' on' : '') + '" data-car="' + c.id + '">' + esc(c.name) + '</button>').join('') : '') +
@@ -946,7 +955,7 @@ function renderCar() {
   const heroIn = c.photoData ? '<img src="' + c.photoData + '" alt="">' : c.img ? '<img src="' + c.img + '" alt="">'
     : '<span class="mono label">' + (mode === 'full' ? 'Нажмите, чтобы добавить фото' : 'Фото авто') + '</span>';
   let html = '<div class="hero ' + heroCls + (mode === 'full' ? ' press" id="heroPh' : '') + '">' + heroIn + '<span class="plate">' + esc(c.plate) + '</span></div>' +
-    '<div class="car-title">' + esc(c.name) + '</div>' + (carSpec(c) ? '<div class="mono" style="margin-top:6px">' + esc(carSpec(c)) + '</div>' : '') +
+    '<div class="row" style="align-items:flex-end"><div class="car-title">' + esc(c.name) + '</div><button class="more press" id="carMore" aria-label="Действия с машиной">•••</button></div>' + (carSpec(c) ? '<div class="mono" style="margin-top:6px">' + esc(carSpec(c)) + '</div>' : '') +
     '<div class="quick-row"><button class="qa press" id="qaKm"><b>+</b>Пробег</button><button class="qa press" id="qaNote"><b>+</b>Напоминание</button>' +
       (mode === 'full' ? '<button class="qa press" id="qaPh"><b>+</b>Фото</button>' : '') + '</div>';
   if (active) {
@@ -961,6 +970,16 @@ function renderCar() {
   html += widgetsHtml(c) + notesHtml(c) + maintHtml(c);
   $('carBody').innerHTML = html;
   $('kmBtn').onclick = openKm; $('qaKm').onclick = openKm; $('wgKm').onclick = openKm;
+  $('carMore').onclick = () => {
+    haptic('light');
+    openSheet('<div class="mono" style="text-align:center">' + esc(c.plate) + '</div><h3 style="margin-top:6px">' + esc(c.name) + '</h3><p>' + (esc(carSpec(c)) || '&nbsp;') + '</p>' +
+      (mode === 'full' ? '<button class="btn ghost press" id="cmPh">' + (c.photoData ? 'Заменить фото' : 'Добавить фото') + '</button>' : '') +
+      '<button class="btn ghost press" id="cmKm">Обновить пробег</button>' +
+      '<button class="btn ghost press" id="cmDel" style="color:var(--red)">Удалить машину</button>');
+    if ($('cmPh')) $('cmPh').onclick = () => { closeSheet(); pickPhoto(data => { c.photoData = data; savePhoto(c); notify('success'); renderCar(); show('car', 'fade'); }); };
+    $('cmKm').onclick = () => { closeSheet(); setTimeout(openKm, 350); };
+    $('cmDel').onclick = () => { closeSheet(); setTimeout(() => delCar(c.id, true), 350); };
+  };
   $('qaNote').onclick = () => openNote(c); $('noteAdd').onclick = () => openNote(c);
   if ($('wgNoteAdd')) $('wgNoteAdd').onclick = () => openNote(c);
   $('carBody').querySelectorAll('[data-note]').forEach(el => el.onclick = () => openNote(c, el.dataset.note));
@@ -1197,12 +1216,12 @@ function renderGarage() {
       (hist.length ? '<div class="mono" style="margin:18px 0 4px">История визитов</div>' + hist.map(o =>
         '<div class="hist press" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div><div class="mono">' + o.date + '</div></div>' + chip('done') + '</div>').join('')
         : '<div class="sub" style="margin-top:14px">Визитов пока не было</div>') +
-      (mode === 'full' ? '<button class="link press" data-del="' + c.id + '" style="color:var(--red);margin-top:14px">Удалить из гаража</button>' : '') + '</div>';
+      '<button class="link press" data-del="' + c.id + '" style="color:var(--red);margin-top:14px">Удалить из гаража</button></div>';
   }).join('') + (mode === 'full' ? '<button class="btn ghost press" style="margin-top:16px" id="gAdd">Добавить машину</button>' : '<button class="btn ghost press" style="margin-top:16px" data-book="">Записать другую машину</button>');
   if ($('gAdd')) $('gAdd').onclick = () => { haptic('light'); obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; };
   $('garageBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => delCar(b.dataset.del));
 }
-function delCar(id) {
+function delCar(id, fromCar) {
   const c = carById(id); if (!c) return;
   haptic('medium');
   openSheet('<h3>Удалить ' + esc(c.name) + '?</h3><p>' + esc(c.plate) + '. Пробег, история замен, напоминания и фото этой машины удалятся' +
@@ -1212,9 +1231,12 @@ function delCar(id) {
   $('dcYes').onclick = () => {
     if (c.photoParts) store.del(Array.from({ length: c.photoParts }, (_, i) => 'gw_ph_' + c.id + '_' + i));
     CARS.splice(CARS.indexOf(c), 1); persist(); notify('success'); closeSheet();
-    if (!CARS.length) { setTimeout(() => { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }, 300); return; }
+    if (!CARS.length) {
+      setTimeout(() => { if (mode === 'full') { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; } else { renderCar(); show('car', 'fade'); } }, 300);
+      return;
+    }
     if (carSel === id) carSel = CARS[0].id;
-    setTimeout(() => { renderGarage(); show('garage', 'fade'); }, 250);
+    setTimeout(() => { if (fromCar) { renderCar(); show('car', 'fade'); } else { renderGarage(); show('garage', 'fade'); } }, 250);
   };
 }
 function renderLoyalty() {
