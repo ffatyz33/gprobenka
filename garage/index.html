@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=8"></script>
+<script src="catalog.js?v=9"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -650,15 +650,50 @@ let user = null;     // { client, cars, orders, loyalty }
 // ---------- хранилище ----------
 // В Telegram данные лежат в облаке Telegram у самого клиента (CloudStorage), в браузере в localStorage.
 const useCloud = !!(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
+// Пишем в облако Telegram строго по одному значению (иначе облако может отбросить часть записей)
+// и дублируем в память телефона: если облако не ответит, данные подтянутся оттуда.
+const saveStatus = { t: 0, err: null };
+let writeChain = Promise.resolve();
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+function cloudSet(k, v, tries = 3) {
+  return new Promise(res => {
+    try {
+      tg.CloudStorage.setItem(k, v, (err, ok) => {
+        if (!err && ok !== false) return res(true);
+        if (tries > 1) setTimeout(() => cloudSet(k, v, tries - 1).then(res), 400);
+        else { saveStatus.err = String(err || 'не сохранилось'); res(false); }
+      });
+    } catch (e) { saveStatus.err = String(e); res(false); }
+  });
+}
 const store = {
   get(keys) {
     return new Promise(res => {
-      if (useCloud) tg.CloudStorage.getItems(keys, (err, v) => res(err ? {} : v || {}));
-      else { const o = {}; keys.forEach(k => { try { o[k] = localStorage.getItem(k) || ''; } catch (e) { o[k] = ''; } }); res(o); }
+      const local = () => { const o = {}; keys.forEach(k => o[k] = lsGet(k)); return o; };
+      if (!useCloud) return res(local());
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; res(local()); } }, 4000);
+      tg.CloudStorage.getItems(keys, (err, v) => {
+        if (done) return; done = true; clearTimeout(t);
+        const l = local(), o = {};
+        keys.forEach(k => o[k] = (!err && v && v[k]) ? v[k] : l[k]);
+        res(o);
+      });
     });
   },
-  set(k, v) { if (useCloud) tg.CloudStorage.setItem(k, v, () => {}); else { try { localStorage.setItem(k, v); } catch (e) {} } },
-  del(keys) { if (useCloud) tg.CloudStorage.removeItems(keys, () => {}); else keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); },
+  set(k, v) {
+    lsSet(k, v);
+    if (!useCloud) { saveStatus.t = Date.now(); return Promise.resolve(true); }
+    writeChain = writeChain.then(() => cloudSet(k, v)).then(ok => { if (ok) { saveStatus.t = Date.now(); saveStatus.err = null; } return ok; });
+    return writeChain;
+  },
+  del(keys) {
+    keys.forEach(lsDel);
+    if (useCloud) writeChain = writeChain.then(() => new Promise(r => { try { tg.CloudStorage.removeItems(keys, () => r()); } catch (e) { r(); } }));
+    return writeChain;
+  },
 };
 const KEYS = ['gw_client', 'gw_cars', 'gw_orders', 'gw_loyalty'];
 function persist() {
@@ -680,7 +715,12 @@ function useDemo() {
   if (mode === 'full' && user) user = JSON.parse(JSON.stringify({ client: CLIENT, cars: CARS, orders: ORDERS.map(o => ({ ...o, photos: undefined })), loyalty: LOYALTY }));
   mode = 'demo'; applyData(JSON.parse(JSON.stringify(DEMO)));
 }
-function setLastMode(m) { try { m ? sessionStorage.setItem('gw_mode', m) : sessionStorage.removeItem('gw_mode'); } catch (e) {} }
+// Последняя версия и экран. Если страницу обновили в течение 15 минут, возвращаемся туда же.
+function setLastMode(m) { if (!m) lsDel('gw_last'); else rememberPlace(m); }
+function rememberPlace(m, h) {
+  let prev = {}; try { prev = JSON.parse(lsGet('gw_last') || '{}'); } catch (e) {}
+  lsSet('gw_last', JSON.stringify({ m: m || prev.m, h: h != null ? h : (prev.h || 'tab/car'), t: Date.now() }));
+}
 function useUser() { setLastMode('full'); mode = 'full'; applyData(user); user.cars = CARS; user.orders = ORDERS; user.client = CLIENT; user.loyalty = LOYALTY; }
 async function loadUser() {
   const v = await store.get(KEYS);
@@ -1188,6 +1228,9 @@ function renderProfile() {
   $('garageCnt').textContent = CARS.length + ' →';
   $('loyCnt').textContent = fmtKm(LOYALTY.points) + ' →';
   $('delWrap').style.display = mode === 'full' ? '' : 'none';
+  if (mode === 'full') $('mePhone').innerHTML += '<br><span style="color:' + (saveStatus.err ? 'var(--red)' : 'var(--hint)') + '">' +
+    (saveStatus.err ? 'Ошибка сохранения: ' + esc(saveStatus.err) : saveStatus.t ? 'Сохранено в ' + new Date(saveStatus.t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : 'Данные загружены') +
+    (useCloud ? ' · облако Telegram' : ' · память браузера') + '</span>';
 }
 $('delAcc').onclick = () => {
   haptic('medium');
@@ -1231,7 +1274,9 @@ function delCar(id, fromCar) {
   $('dcNo').onclick = closeSheet;
   $('dcYes').onclick = () => {
     if (c.photoParts) store.del(Array.from({ length: c.photoParts }, (_, i) => 'gw_ph_' + c.id + '_' + i));
-    CARS.splice(CARS.indexOf(c), 1); persist(); notify('success'); closeSheet();
+    const idx = CARS.indexOf(c);
+    if (idx < 0) { closeSheet(); return; }
+    CARS.splice(idx, 1); persist(); notify('success'); closeSheet();
     if (!CARS.length) {
       setTimeout(() => { obFor = mode === 'full' ? 'full' : 'test'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }, 300);
       return;
@@ -1440,10 +1485,10 @@ function pickPhoto(done) {
     const f = inp.files && inp.files[0]; if (!f) return;
     const img = new Image(), url = URL.createObjectURL(f);
     img.onload = () => {
-      const max = 720, k = Math.min(1, max / Math.max(img.width, img.height));
+      const max = 640, k = Math.min(1, max / Math.max(img.width, img.height));
       const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
       const cx = cv.getContext('2d'); cx.fillStyle = '#1a2120'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(url); haptic('light'); done(cv.toDataURL('image/jpeg', 0.62));
+      URL.revokeObjectURL(url); haptic('light'); done(cv.toDataURL('image/jpeg', 0.6));
     };
     img.src = url;
   };
@@ -1456,6 +1501,7 @@ function savePhoto(c) {
   const data = c.photoData || '';
   const parts = Math.ceil(data.length / PH_CHUNK);
   for (let i = 0; i < parts; i++) store.set('gw_ph_' + c.id + '_' + i, data.slice(i * PH_CHUNK, (i + 1) * PH_CHUNK));
+  writeChain.then(() => { if (current === 'profile') renderProfile(); });
   if (old > parts) store.del(Array.from({ length: old - parts }, (_, i) => 'gw_ph_' + c.id + '_' + (parts + i)));
   c.photoParts = parts; persist();
 }
@@ -1470,14 +1516,16 @@ async function loadPhotos(cars) {
 }
 
 // ---------- нижний лист ----------
+let sheetTimer = null;
 function openSheet(html) {
+  clearTimeout(sheetTimer);
   $('sheet').innerHTML = html; $('sheetBg').classList.add('on');
   requestAnimationFrame(() => requestAnimationFrame(() => { $('sheetBg').classList.add('shown'); $('sheet').classList.add('shown'); }));
 }
 function closeSheet() {
-  if (!$('sheetBg').classList.contains('on')) return;
   $('sheetBg').classList.remove('shown'); $('sheet').classList.remove('shown');
-  setTimeout(() => $('sheetBg').classList.remove('on'), 400);
+  clearTimeout(sheetTimer);
+  sheetTimer = setTimeout(() => $('sheetBg').classList.remove('on'), 400);
 }
 $('sheetBg').onclick = closeSheet;
 
@@ -1644,6 +1692,8 @@ function route() {
   if (current !== null) { const a = depth(current), b = depth(page); dir = b > a ? 'fwd' : b < a ? 'bwd' : 'fade'; }
   if (TABS.includes(page)) lastTab = page;
   show(page, dir); current = page; updateBadges();
+  const inside = TABS.includes(page) || ['order', 'garage', 'loyalty', 'offer'].includes(page);
+  if (inside) rememberPlace(mode === 'full' ? 'full' : 'test', location.hash.replace('#', ''));
 }
 $('share').onclick = () => {
   haptic('medium');
@@ -1669,13 +1719,16 @@ window.addEventListener('hashchange', route);
 useDemo();
 const userReady = loadUser().then(async ok => { if (ok) await loadPhotos(user.cars); return ok; });
 userReady.then(ok => { if (ok && $('fullSub')) $('fullSub').textContent = 'Вы зарегистрированы: ' + user.client.first + ', ' + (user.cars[0] ? user.cars[0].name : ''); });
-// После обновления страницы возвращаемся в ту версию, где был человек.
-// sessionStorage живёт до закрытия мини-приложения, поэтому новый запуск снова начинается с выбора версии.
-const lastMode = (() => { try { return sessionStorage.getItem('gw_mode'); } catch (e) { return null; } })();
-const h0 = location.hash.replace('#', '');
-const inApp = h0 && !h0.startsWith('tgWebApp') && !['login', 'onboard', 'full', 'start'].includes(h0);
-if (inApp && lastMode === 'full') userReady.then(ok => { if (ok) useUser(); else location.hash = ''; route(); });
-else { if (!(inApp && lastMode === 'test')) location.hash = ''; route(); }
+// После обновления страницы возвращаемся в ту версию и на тот экран, где был человек.
+// Новый запуск (прошло больше 15 минут) начинается с выбора версии.
+let last = null; try { last = JSON.parse(lsGet('gw_last') || 'null'); } catch (e) {}
+const fresh = last && last.m && Date.now() - last.t < 15 * 60 * 1000;
+if (fresh && last.m === 'full') userReady.then(ok => {
+  if (ok) { useUser(); history.replaceState(null, '', '#' + (last.h || 'tab/car')); route(); }
+  else { history.replaceState(null, '', location.pathname + location.search); route(); }
+});
+else if (fresh && last.m === 'test') { history.replaceState(null, '', '#' + (last.h || 'tab/car')); route(); }
+else { history.replaceState(null, '', location.pathname + location.search); route(); }
 </script>
 </body>
 </html>
