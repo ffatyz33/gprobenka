@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=3"></script>
+<script src="catalog.js?v=4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -20,6 +20,8 @@
     --dim: #4a524f;
     --acc: #d4ff1a;
     --acc-ink: #0c100f;
+    --org: #ff7a1a;
+    --red: #ff4b3e;
     --spring: linear(0, 0.033, 0.116, 0.23, 0.36, 0.492, 0.618, 0.731, 0.829, 0.91, 0.973, 1.02, 1.052, 1.072, 1.081, 1.083, 1.08, 1.072, 1.062, 1.051, 1.04, 1.03, 1.021, 1.013, 1.006, 1.001, 0.998, 0.995, 0.994, 0.993, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 1);
     --soft: linear(0, 0.024, 0.084, 0.165, 0.257, 0.352, 0.445, 0.532, 0.612, 0.683, 0.745, 0.798, 0.842, 0.88, 0.91, 0.934, 0.954, 0.969, 0.98, 0.989, 0.995, 1, 1.003, 1.005, 1.006, 1.006, 1.006, 1.006, 1.006, 1.005, 1.004, 1.004, 1.003, 1.003, 1.002, 1.002, 1);
     --tabh: calc(64px + env(safe-area-inset-bottom));
@@ -256,14 +258,14 @@
   .mt-name { font-weight: 500; font-size: 15px; }
   .mt-bar { height: 4px; background: var(--s2); border-radius: 4px; margin: 10px 0 6px; overflow: hidden; }
   .mt-bar i { display: block; height: 100%; width: 0; border-radius: 4px; transition: width 1.2s var(--spring) .25s; }
-  .lv-ok i { background: var(--acc); } .lv-soon i { background: #ffb020; } .lv-over i { background: #ff5d4f; } .lv-unk i { background: var(--dim); }
+  .lv-ok i { background: var(--acc); } .lv-soon i { background: #ff7a1a; } .lv-over i { background: #ff4b3e; } .lv-unk i { background: var(--dim); }
   .tag { font-family: "Space Mono", monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-  .tag.ok { color: var(--acc); } .tag.soon { color: #ffb020; } .tag.over { color: #ff5d4f; } .tag.unk { color: var(--hint); }
+  .tag.ok { color: var(--acc); } .tag.soon { color: #ff7a1a; } .tag.over { color: #ff4b3e; } .tag.unk { color: var(--hint); }
   .note { color: var(--dim); font-size: 12px; margin-top: 10px; }
   .link { background: none; border: 0; padding: 0; font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); cursor: pointer; }
-  .warn { margin-top: 12px; background: rgba(255,176,32,.1); border: 1px solid rgba(255,176,32,.35); border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+  .warn { margin-top: 12px; background: rgba(255,122,26,.1); border: 1px solid rgba(255,122,26,.35); border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
   .warn .t-strong { font-size: 15px; }
-  .warn-btn { background: #ffb020; color: var(--acc-ink); border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 500; font-size: 14px; white-space: nowrap; cursor: pointer; }
+  .warn-btn { background: #ff7a1a; color: var(--acc-ink); border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 500; font-size: 14px; white-space: nowrap; cursor: pointer; }
   .sum { display: flex; gap: 8px; margin-bottom: 10px; }
   .sum div { flex: 1; background: var(--s1); border-radius: 14px; padding: 10px 12px; }
   .sum b { display: block; font-family: Doto, monospace; font-weight: 600; font-size: 26px; line-height: 1.1; }
@@ -284,6 +286,61 @@
   select.field { appearance: none; -webkit-appearance: none; color-scheme: dark; }
   .lr-in .field { margin: 0; }
   body.is-test .top .brand::after { content: " · ТЕСТ"; color: var(--acc); }
+
+  /* виджеты */
+  .quick-row { display: flex; gap: 8px; margin-top: 16px; }
+  .qa { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--s1); border: 1px solid var(--line); border-radius: 14px; padding: 11px 6px; font-size: 13px; cursor: pointer; color: var(--text); }
+  .qa b { color: var(--acc); font-weight: 500; font-size: 16px; line-height: 1; }
+  .wg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .wg { --glow: 212,255,26; position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; background: #070908;
+    border: 1px solid rgba(255,255,255,.07); padding: 14px 14px 16px; min-height: 168px; display: flex; flex-direction: column; cursor: pointer; }
+  .wg::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; bottom: -1px; height: 70%;
+    background: radial-gradient(70% 90% at 50% 100%, rgba(var(--glow), .95) 0%, rgba(var(--glow), .35) 38%, rgba(var(--glow), 0) 72%);
+    opacity: var(--glow-a, .7); transform-origin: 50% 100%; animation: glowUp 1.4s var(--soft) both .25s; }
+  .wg::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 30%); }
+  @keyframes glowUp { from { opacity: 0; transform: scaleY(.3); } }
+  .wg.org { --glow: 255,122,26; }
+  .wg.red { --glow: 255,75,62; }
+  .wg.dim { --glow: 120,135,130; --glow-a: .25; }
+  .wg.hot { --glow-a: .9; }
+  .wg.pulse::before { animation: glowUp 1.4s var(--soft) both .25s, breathe 3.2s ease-in-out 1.6s infinite; }
+  @keyframes breathe { 50% { opacity: calc(var(--glow-a, .55) * .55); } }
+  .wg.wide { grid-column: span 2; min-height: 0; }
+  .wg-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .wg-t { font-weight: 500; font-size: 13px; }
+  .wg-b { font-family: "Space Mono", monospace; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--hint); white-space: nowrap; }
+  .wg-b.acc { background: var(--acc); color: var(--acc-ink); } .wg-b.org { background: var(--org); color: var(--acc-ink); } .wg-b.red { background: var(--red); color: #fff; }
+  .wg-num { font-family: Doto, monospace; font-weight: 600; font-size: 40px; line-height: 1; margin-top: 16px; letter-spacing: -.03em; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .wg-num.long { font-size: 30px; }
+  .wg-num small { font-family: Poppins; font-weight: 300; font-size: 13px; color: var(--hint); letter-spacing: 0; }
+  .wg-sub { font-size: 12px; color: rgba(238,242,230,.7); margin-top: auto; padding-top: 10px; position: relative; }
+  .wg-dots { display: flex; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
+  .wg-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.14); }
+  .wg-dots i.on { background: #fff; animation: dotOn .5s var(--spring) both; animation-delay: calc(var(--d) * 40ms + .4s); }
+  @keyframes dotOn { from { background: rgba(255,255,255,.14); transform: scale(.4); } }
+  .ring { width: 92px; height: 92px; margin: 10px auto 0; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+  .ring .bg { stroke: rgba(255,255,255,.1); }
+  .ring .fg { stroke: #fff; stroke-dasharray: 251; stroke-dashoffset: 251; transition: stroke-dashoffset 1.4s var(--soft) .35s; }
+  .ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Doto, monospace; font-weight: 600; font-size: 28px; }
+  .cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 14px; align-items: end; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .col i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .col i.on { animation: dotOn .45s var(--spring) both; animation-delay: calc(var(--d) * 28ms + .3s); }
+  .col.ok i.on { background: var(--acc); } .col.soon i.on { background: var(--org); } .col.over i.on { background: var(--red); } .col.unk i.on { background: rgba(255,255,255,.35); }
+  .col span { font-family: "Space Mono", monospace; font-size: 8px; color: var(--hint); margin-top: 6px; letter-spacing: .02em; }
+  .legend { display: flex; gap: 14px; margin-top: 12px; font-size: 11px; color: var(--hint); }
+  .legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+  .notes { background: var(--s1); border-radius: 18px; padding: 0 16px; }
+  .note-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; }
+  .note-row + .note-row { border-top: 1px solid var(--line); }
+  .note-ic { width: 34px; height: 34px; border-radius: 11px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-family: Doto, monospace; font-weight: 600; font-size: 13px; background: var(--s2); color: var(--acc); }
+  .note-ic.org { background: rgba(255,122,26,.15); color: var(--org); } .note-ic.red { background: rgba(255,75,62,.15); color: var(--red); }
+  .note-main { flex: 1; min-width: 0; }
+  .note-t { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty-note { padding: 16px 0; color: var(--hint); font-size: 14px; }
+  .kind-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; justify-content: center; }
 
   /* старт */
   .start { min-height: 100vh; display: flex; flex-direction: column; padding: 48px 0 calc(24px + env(safe-area-inset-bottom)); }
@@ -551,10 +608,13 @@ const CLIENT = { first: 'Владимир', last: 'Езерский', phone: '+7
 const CARS = [
   { id: 'c1', name: 'Volvo S60', plate: 'Т 172 СО 797', g: 'g3', img: 'volvo.webp', km: 148320, engine: 'petrol', timing: 'belt', kmUpdated: daysAgo(34),
     lastTo: { day: '12 сентября', year: '2026', km: 141050 },
+    kmLog: [{ t: daysAgo(64), km: 146100 }, { t: daysAgo(34), km: 148320 }],
+    notes: [{ id: 'n1', title: 'ОСАГО', date: '2027-01-14' }, { id: 'n2', title: 'Смена на летнюю резину', date: '2027-04-05' }, { id: 'n3', title: 'Замена щёток стеклоочистителя', text: 'Скрипят на скорости' }],
     maint: { oil: { km: 141050, date: '2026-09' }, air: { km: 128000 }, cabin: { km: 141050, date: '2026-09' }, brake: { date: '2024-09' },
       pads: { km: 141050 }, plugs: { km: 120000 }, coolant: { unknown: true }, atf: { km: 100000 }, belt: { km: 90000, date: '2022-05' } } },
   { id: 'c2', name: 'BMW X5', plate: 'К 128 МН 199', g: 'g1', km: 63540, engine: 'diesel', timing: 'chain', kmUpdated: daysAgo(12),
     lastTo: { day: '3 августа', year: '2026', km: 58900 },
+    kmLog: [{ t: daysAgo(42), km: 62900 }, { t: daysAgo(12), km: 63540 }], notes: [{ id: 'n4', title: 'Техосмотр', date: '2027-02-20' }],
     maint: { oil: { km: 58900, date: '2026-08' }, air: { km: 58900 }, cabin: { km: 58900, date: '2026-08' }, brake: { date: '2025-08' },
       pads: { km: 50000 }, fuel: { km: 40000 }, coolant: { km: 30000, date: '2023-01' }, atf: { unknown: true } } },
 ];
@@ -688,10 +748,7 @@ function maintHtml(c) {
   const rows = maintFor(c).map(m => ({ m, st: maintState(c, m) }))
     .sort((a, b) => (b.st.lv === 'unk' ? .85 : b.st.frac) - (a.st.lv === 'unk' ? .85 : a.st.frac));
   const cnt = lv => rows.filter(x => x.st.lv === lv).length;
-  return '<div class="section"><div class="mono">Обслуживание</div><button class="link press" id="kmBtn">Обновить пробег</button></div>' +
-    '<div class="sum"><div><span class="mono">Пора</span><b style="color:#ff5d4f">' + cnt('over') + '</b></div>' +
-    '<div><span class="mono">Скоро</span><b style="color:#ffb020">' + cnt('soon') + '</b></div>' +
-    '<div><span class="mono">В норме</span><b style="color:var(--acc)">' + cnt('ok') + '</b></div></div>' +
+  return '<div class="section" id="allWorks"><div class="mono">Все работы</div><button class="link press" id="kmBtn">Обновить пробег</button></div>' +
     '<div class="mt">' + rows.map(({ m, st }) =>
       '<div class="mt-row press" data-mt="' + m.k + '"><div class="row"><span class="mt-name">' + m.name + (m.src ? '' : ' <span class="mono" style="font-size:9px;color:var(--dim)">общий</span>') + '</span><span class="tag ' + st.lv + '">' + st.tag + '</span></div>' +
       '<div class="mt-bar lv-' + st.lv + '"><i data-w="' + (st.lv === 'unk' ? 100 : Math.min(100, Math.round(st.frac * 100))) + '"></i></div>' +
@@ -711,7 +768,7 @@ function openMaint(k) {
   const big = st.lv === 'unk' ? '—' : st.kmFirst ? (st.leftKm < 0 ? '−' : '') + fmtKm(Math.abs(st.leftKm)) + ' км' : (st.leftMo < 0 ? '−' : '') + Math.abs(st.leftMo) + ' мес';
   haptic('light');
   openSheet('<div class="mono" style="text-align:center">' + c.name + '</div><h3 style="margin-top:6px">' + m.name + '</h3>' +
-    '<div class="big-remain" style="color:' + ({ ok: 'var(--acc)', soon: '#ffb020', over: '#ff5d4f', unk: 'var(--hint)' })[st.lv] + '">' + big + '</div>' +
+    '<div class="big-remain" style="color:' + ({ ok: 'var(--acc)', soon: '#ff7a1a', over: '#ff4b3e', unk: 'var(--hint)' })[st.lv] + '">' + big + '</div>' +
     '<p style="margin-bottom:16px">' + st.text + '</p>' +
     '<div class="kvs"><div class="kv"><span>Интервал</span><span>' + interval + '</span></div>' +
     '<div class="kv"><span>Последняя замена</span><span>' + last + '</span></div>' +
@@ -736,7 +793,7 @@ function openKm() {
   inp.oninput = () => { const v = inp.value.replace(/\D/g, '').slice(0, 7); inp.value = v ? fmtKm(+v) : ''; $('kmSave').disabled = !v || +v < c.km; };
   setTimeout(() => { inp.focus(); inp.select(); }, 450);
   $('kmSave').onclick = () => {
-    c.km = +inp.value.replace(/\D/g, ''); c.kmUpdated = Date.now(); persist();
+    c.km = +inp.value.replace(/\D/g, ''); c.kmUpdated = Date.now(); (c.kmLog = c.kmLog || []).push({ t: Date.now(), km: c.km }); persist();
     notify('success'); closeSheet(); setTimeout(() => { renderCar(); show('car', 'fade'); }, 250);
   };
 }
@@ -748,6 +805,125 @@ function toHtml(c) {
   const top = o.date ? ymText(o.date).split(' ')[0] : fmtKm(o.km) + ' км';
   const bottom = o.date ? o.date.slice(0, 4) + (o.km != null ? ', ' + fmtKm(o.km) + ' км' : '') : 'дата не указана';
   return '<b style="font-size:20px;margin-top:8px">' + top + '</b><small>' + bottom + '</small>';
+}
+// средний пробег в день по истории вводов
+function kmPerDay(c) {
+  const log = c.kmLog || [];
+  if (log.length < 2) return null;
+  const a = log[0], b = log[log.length - 1], d = (b.t - a.t) / 864e5;
+  return d >= 7 ? Math.round((b.km - a.km) / d) : null;
+}
+const SHORT = { oil: 'Масло', cabin: 'Салон', air: 'Возд.', pads: 'Колод.', brake: 'Торм.', plugs: 'Свечи', fuel: 'Топл.', coolant: 'Антиф.', atf: 'КПП', belt: 'ГРМ' };
+function healthOf(c) {
+  const st = maintFor(c).map(m => maintState(c, m)).filter(x => x.lv !== 'unk');
+  if (!st.length) return null;
+  return Math.round(st.reduce((a, x) => a + Math.max(0, Math.min(1, 1 - x.frac)), 0) / st.length * 100);
+}
+const dots = (n, on) => '<div class="wg-dots">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < on ? 'on' : '') + '" style="--d:' + i + '"></i>').join('') + '</div>';
+function noteState(c, n) {
+  if (n.date) {
+    const d = Math.ceil((new Date(n.date + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
+    return { val: d, unit: 'дн', lv: d < 0 ? 'red' : d <= 14 ? 'org' : '', text: d < 0 ? 'просрочено на ' + (-d) + ' дн' : d === 0 ? 'сегодня' : 'через ' + d + ' дн · ' + new Date(n.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) };
+  }
+  if (n.km) {
+    const left = n.km - c.km;
+    return { val: left, unit: 'км', lv: left < 0 ? 'red' : left <= 1000 ? 'org' : '', text: left < 0 ? 'пробег пройден на ' + fmtKm(-left) + ' км' : 'при ' + fmtKm(n.km) + ' км, осталось ' + fmtKm(left) };
+  }
+  return { val: null, lv: '', text: 'без срока' };
+}
+function nextNote(c) {
+  const list = (c.notes || []).map(n => ({ n, s: noteState(c, n) })).filter(x => x.s.val != null);
+  list.sort((a, b) => (a.s.unit === 'дн' ? a.s.val : a.s.val / 50) - (b.s.unit === 'дн' ? b.s.val : b.s.val / 50));
+  return list[0] || null;
+}
+function widgetsHtml(c) {
+  const ms = maintFor(c).map(m => ({ m, st: maintState(c, m) }));
+  const oil = ms.find(x => x.m.k === 'oil');
+  const health = healthOf(c);
+  const ppd = kmPerDay(c);
+  const since = Math.floor((Date.now() - (c.kmUpdated || 0)) / 864e5);
+  const nn = nextNote(c);
+  let h = '<div class="wg-grid">';
+  // пробег
+  h += '<div class="wg press' + (since >= 30 ? ' org pulse' : '') + '" id="wgKm"><div class="wg-head"><span class="wg-t">Пробег</span>' +
+    (since >= 30 ? '<span class="wg-b org">обновить</span>' : '<span class="wg-b">км</span>') + '</div>' +
+    '<div class="wg-num' + (String(c.km).length > 5 ? ' long' : '') + '"><span data-count="' + c.km + '">0</span></div>' +
+    dots(12, Math.max(0, 12 - Math.round(Math.min(30, since) / 2.5))) +
+    '<div class="wg-sub">' + (ppd != null ? '≈ ' + ppd + ' км в день' : since >= 30 ? since + ' дн без обновления' : 'обновлён ' + (since ? since + ' дн назад' : 'сегодня')) + '</div></div>';
+  // состояние
+  const hl = health == null ? 'dim' : health >= 70 ? '' : health >= 40 ? 'org' : 'red';
+  h += '<div class="wg press ' + hl + '" id="wgHealth"><div class="wg-head"><span class="wg-t">Состояние</span><span class="wg-b' + (health == null ? '' : health >= 70 ? ' acc' : health >= 40 ? ' org' : ' red') + '">' +
+    (health == null ? 'нет данных' : health >= 70 ? 'хорошо' : health >= 40 ? 'внимание' : 'в сервис') + '</span></div>' +
+    '<div class="ring"><svg viewBox="0 0 92 92"><circle class="bg" cx="46" cy="46" r="40"/><circle class="fg" cx="46" cy="46" r="40" data-p="' + (health || 0) + '"/></svg><b>' + (health == null ? '—' : health) + '</b></div>' +
+    '<div class="wg-sub" style="text-align:center">ресурс расходников, %</div></div>';
+  // масло
+  if (oil) {
+    const st = oil.st, lv = st.lv === 'over' ? 'red pulse' : st.lv === 'soon' ? 'org' : st.lv === 'unk' ? 'dim' : '';
+    const left = st.lv === 'unk' ? null : st.kmFirst ? Math.max(0, st.leftKm) : Math.max(0, st.leftMo);
+    h += '<div class="wg press ' + lv + '" data-mt="oil"><div class="wg-head"><span class="wg-t">Масло</span><span class="wg-b' + (st.lv === 'over' ? ' red' : st.lv === 'soon' ? ' org' : st.lv === 'ok' ? ' acc' : '') + '">' + st.tag + '</span></div>' +
+      '<div class="wg-num' + (String(left).length > 4 ? ' long' : '') + '">' + (left == null ? '—' : '<span data-count="' + left + '">0</span>') + '<small>' + (left == null ? '' : st.kmFirst ? 'км' : 'мес') + '</small></div>' +
+      dots(12, st.lv === 'unk' ? 0 : Math.round(Math.max(0, 1 - st.frac) * 12)) +
+      '<div class="wg-sub">' + (st.lv === 'over' ? 'пора менять' : st.lv === 'unk' ? 'укажите замену' : 'до замены') + '</div></div>';
+  }
+  // ближайшее напоминание
+  if (nn) {
+    const lv = nn.s.lv === 'red' ? 'red pulse' : nn.s.lv === 'org' ? 'org' : '';
+    h += '<div class="wg press ' + lv + '" data-note="' + nn.n.id + '"><div class="wg-head"><span class="wg-t">' + esc(nn.n.title) + '</span><span class="wg-b">' + (nn.s.unit === 'дн' ? 'срок' : 'пробег') + '</span></div>' +
+      '<div class="wg-num' + (String(Math.abs(nn.s.val)).length > 4 ? ' long' : '') + '"><span data-count="' + Math.abs(nn.s.val) + '">0</span><small>' + nn.s.unit + '</small></div>' +
+      '<div class="wg-sub">' + nn.s.text + '</div></div>';
+  } else {
+    h += '<div class="wg press dim" id="wgNoteAdd"><div class="wg-head"><span class="wg-t">Важное</span><span class="wg-b">пусто</span></div>' +
+      '<div class="wg-num" style="color:var(--acc)">+</div><div class="wg-sub">ОСАГО, шины, техосмотр, свои дела</div></div>';
+  }
+  // обслуживание точками
+  h += '<div class="wg wide dim" id="wgAll"><div class="wg-head"><span class="wg-t">Обслуживание</span><span class="wg-b">' + ms.filter(x => x.st.lv === 'over').length + ' пора · ' + ms.filter(x => x.st.lv === 'soon').length + ' скоро</span></div>' +
+    '<div class="cols">' + ms.map((x, ci) => {
+      const used = x.st.lv === 'unk' ? 10 : Math.min(10, Math.round(x.st.frac * 10));
+      return '<div class="col ' + x.st.lv + '">' + Array.from({ length: 10 }, (_, i) => '<i class="' + (9 - i < used ? 'on' : '') + '" style="--d:' + (ci * 3 + (9 - i)) + '"></i>').join('') + '<span>' + SHORT[x.m.k] + '</span></div>';
+    }).join('') + '</div>' +
+    '<div class="legend"><span><i style="background:var(--acc)"></i>норма</span><span><i style="background:var(--org)"></i>скоро</span><span><i style="background:var(--red)"></i>пора</span><span><i style="background:rgba(255,255,255,.35)"></i>нет данных</span></div></div>';
+  return h + '</div>';
+}
+function notesHtml(c) {
+  const list = (c.notes || []).map(n => ({ n, s: noteState(c, n) }));
+  return '<div class="section"><div class="mono">Важное</div><button class="link press" id="noteAdd">Добавить</button></div><div class="notes">' +
+    (list.length ? list.map(({ n, s }) => '<div class="note-row press" data-note="' + n.id + '"><div class="note-ic ' + s.lv + '">' + (s.val == null ? '•' : s.unit === 'дн' ? Math.max(0, s.val) : 'км') + '</div>' +
+      '<div class="note-main"><div class="note-t">' + esc(n.title) + '</div><div class="sub" style="font-size:13px">' + s.text + '</div></div></div>').join('')
+      : '<div class="empty-note">Сюда можно записать ОСАГО, смену шин, техосмотр или что угодно, чтобы не забыть</div>') + '</div>';
+}
+const NOTE_KINDS = [['ОСАГО', 'date'], ['Смена шин', 'date'], ['Техосмотр', 'date'], ['Своё', '']];
+function openNote(c, id) {
+  const n = id ? c.notes.find(x => x.id === id) : null;
+  haptic('light');
+  if (n) {
+    const s = noteState(c, n);
+    openSheet('<div class="mono" style="text-align:center">' + esc(c.name) + '</div><h3 style="margin-top:6px">' + esc(n.title) + '</h3><p>' + s.text + (n.text ? '<br>' + esc(n.text) : '') + '</p>' +
+      '<button class="btn acc press" id="nDone">Сделано, убрать</button><button class="btn ghost press" id="nClose">Закрыть</button>');
+    $('nDone').onclick = () => { c.notes = c.notes.filter(x => x !== n); persist(); notify('success'); closeSheet(); setTimeout(() => { renderCar(); show('car', 'fade'); }, 250); };
+    $('nClose').onclick = closeSheet;
+    return;
+  }
+  openSheet('<h3>Напоминание</h3><p>Что не забыть по ' + esc(c.name) + '</p>' +
+    '<div class="kind-pills">' + NOTE_KINDS.map(([t]) => '<button class="pill press" data-kind="' + t + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="opts"><input class="field" id="nTitle" placeholder="Например, продлить ОСАГО">' +
+    '<input class="field" id="nText" placeholder="Заметка, необязательно">' +
+    '<div class="lr-in" style="margin:0"><input class="field" id="nDate" type="date" style="color-scheme:dark">' +
+    '<input class="field" id="nKm" inputmode="numeric" placeholder="или при пробеге"></div></div><div style="height:16px"></div>' +
+    '<button class="btn acc press" id="nSave" disabled>Сохранить</button>');
+  const upd = () => { $('nSave').disabled = !$('nTitle').value.trim(); };
+  document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
+    pick(b.parentNode, b); haptic('light');
+    if (b.dataset.kind !== 'Своё') $('nTitle').value = b.dataset.kind; else { $('nTitle').value = ''; $('nTitle').focus(); }
+    upd();
+  });
+  $('nTitle').oninput = upd;
+  $('nKm').oninput = () => { const v = $('nKm').value.replace(/\D/g, '').slice(0, 7); $('nKm').value = v ? fmtKm(+v) : ''; };
+  $('nSave').onclick = () => {
+    c.notes = c.notes || [];
+    c.notes.push({ id: 'n' + Date.now().toString(36), title: $('nTitle').value.trim(), text: $('nText').value.trim(),
+      date: $('nDate').value || null, km: +$('nKm').value.replace(/\D/g, '') || null });
+    persist(); notify('success'); closeSheet(); setTimeout(() => { renderCar(); show('car', 'fade'); }, 250);
+  };
 }
 function carSpec(c) {
   return [c.gen, c.year, [c.vol ? c.vol + ' л' : '', FUEL_NAME[c.engine] || '', c.hp ? c.hp + ' л.с.' : ''].filter(Boolean).join(' '), GEAR_NAME[c.gear] || ''].filter(Boolean).join(' · ');
@@ -768,8 +944,8 @@ function renderCar() {
     : '<span class="mono label">' + (mode === 'full' ? 'Нажмите, чтобы добавить фото' : 'Фото авто') + '</span>';
   let html = '<div class="hero ' + heroCls + (mode === 'full' ? ' press" id="heroPh' : '') + '">' + heroIn + '<span class="plate">' + esc(c.plate) + '</span></div>' +
     '<div class="car-title">' + esc(c.name) + '</div>' + (carSpec(c) ? '<div class="mono" style="margin-top:6px">' + esc(carSpec(c)) + '</div>' : '') +
-    '<div class="grid2"><div class="stat press" id="kmStat" style="cursor:pointer"><span class="mono">Пробег, км</span><b data-count="' + c.km + '">0</b></div>' +
-    '<div class="stat"><span class="mono">Последнее ТО</span>' + toHtml(c) + '</div></div>';
+    '<div class="quick-row"><button class="qa press" id="qaKm"><b>+</b>Пробег</button><button class="qa press" id="qaNote"><b>+</b>Напоминание</button>' +
+      (mode === 'full' ? '<button class="qa press" id="qaPh"><b>+</b>Фото</button>' : '') + '</div>';
   if (active) {
     const p = progress(active), steps = SERVICES[active.service].steps;
     html += '<div class="status live press" data-o="' + active.id + '"><div class="row"><span class="t-strong">' + SERVICES[active.service].name + '</span>' + chip('work') + '</div>' +
@@ -779,14 +955,17 @@ function renderCar() {
     html += '<div class="status press" data-o="' + booked.id + '"><div class="row"><span class="t-strong">' + SERVICES[booked.service].name + '</span>' + chip('wait') + '</div>' +
       '<div class="sub" style="margin-top:6px">Ждём вас ' + booked.date + '</div></div>';
   }
-  const days = Math.floor((Date.now() - (c.kmUpdated || 0)) / 864e5);
-  if (days >= 30) html += '<div class="warn press" id="kmWarn"><div><div class="t-strong">Пора обновить пробег</div>' +
-    '<div class="sub" style="font-size:13px">Прошло ' + days + ' дней, без этого не посчитаем ресурс</div></div><button class="warn-btn">Ввести</button></div>';
-  html += maintHtml(c);
+  html += widgetsHtml(c) + notesHtml(c) + maintHtml(c);
   $('carBody').innerHTML = html;
-  $('kmBtn').onclick = openKm; $('kmStat').onclick = openKm;
+  $('kmBtn').onclick = openKm; $('qaKm').onclick = openKm; $('wgKm').onclick = openKm;
+  $('qaNote').onclick = () => openNote(c); $('noteAdd').onclick = () => openNote(c);
+  if ($('wgNoteAdd')) $('wgNoteAdd').onclick = () => openNote(c);
+  $('carBody').querySelectorAll('[data-note]').forEach(el => el.onclick = () => openNote(c, el.dataset.note));
+  const goAll = () => { haptic('light'); $('allWorks').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('wgAll').onclick = goAll; $('wgHealth').onclick = goAll;
+  if ($('qaPh')) $('qaPh').onclick = () => pickPhoto(data => { c.photoData = data; savePhoto(c); notify('success'); renderCar(); show('car', 'fade'); });
+  requestAnimationFrame(() => requestAnimationFrame(() => $('carBody').querySelectorAll('.ring .fg').forEach(r => r.style.strokeDashoffset = 251 - 251 * (+r.dataset.p) / 100)));
   if ($('heroPh')) $('heroPh').onclick = () => pickPhoto(data => { c.photoData = data; savePhoto(c); notify('success'); renderCar(); show('car', 'fade'); });
-  if ($('kmWarn')) $('kmWarn').onclick = openKm;
   $('carBody').querySelectorAll('[data-mt]').forEach(el => el.onclick = () => openMaint(el.dataset.mt));
 }
 
@@ -990,7 +1169,7 @@ function renderProfile() {
 $('delAcc').onclick = () => {
   haptic('medium');
   openSheet('<h3>Удалить данные?</h3><p>Профиль, машина, пробег и история замен удалятся. Регистрацию придётся пройти заново</p>' +
-    '<button class="btn acc press" id="delYes" style="background:#ff5d4f">Удалить</button><button class="btn ghost press" id="delNo">Отмена</button>');
+    '<button class="btn acc press" id="delYes" style="background:#ff4b3e">Удалить</button><button class="btn ghost press" id="delNo">Отмена</button>');
   $('delYes').onclick = () => { store.del(KEYS); user = null; useDemo(); resetOb(); location.hash = ''; };
   $('delNo').onclick = closeSheet;
 };
@@ -1172,7 +1351,8 @@ function validOb() {
 function carFromOb(id) {
   const c = { id, name: ob.name, cat: ob.cat, gen: ob.gen, year: ob.year ? +ob.year : null, vol: ob.vol, hp: ob.hp ? +ob.hp : null, gear: ob.gear,
     plate: ob.plate.toUpperCase(), g: 'g3', engine: ob.engine, timing: ob.timing,
-    km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {}, photoData: ob.photo || null };
+    km: +String(ob.km).replace(/\D/g, ''), kmUpdated: Date.now(), maint: {}, photoData: ob.photo || null, notes: [] };
+  c.kmLog = [{ t: Date.now(), km: c.km }];
   maintFor(c).forEach(m => { const v = ob.last_[m.k] || {}; c.maint[m.k] = Object.keys(v).length ? v : { unknown: true }; });
   return c;
 }
@@ -1364,7 +1544,7 @@ function updateBadges() {
 
 // ---------- экраны и маршруты ----------
 const STAG = {
-  car: '#carBody .hero, #carBody .car-title, #carBody .stat, #carBody .status, #carBody .warn, #carBody .section, #carBody .sum, #carBody .mt-row',
+  car: '#carBody .hero, #carBody .car-title, #carBody .quick-row, #carBody .status, #carBody .wg, #carBody .section, #carBody .note-row, #carBody .mt-row',
   work: '#workBody .h1, #workBody > .sub, #workBody .card, #workBody .section, #workBody .svc',
   profile: '#s-profile .me, #s-profile .list',
   order: '#o-chip, #o-service, #o-car, #s-order .stat, #s-order .st',
