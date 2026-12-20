@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=4"></script>
+<script src="catalog.js?v=5"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -393,10 +393,11 @@
     <div class="brand">GHOSTWORKS</div>
     <h1>Какую версию открыть?</h1>
     <p class="lead">Тест можно смотреть сколько угодно, данные в нём выдуманные</p>
-    <button class="choice press" data-mode="test"><div class="row"><span class="choice-title">Тест</span><span class="mono">Демо</span></div>
-      <div class="sub">Прототип с примерами: Volvo на керамике, этапы с фото, запись, чат, обслуживание</div></button>
+
     <button class="choice main press" data-mode="full"><div class="row"><span class="choice-title">Полноценное приложение</span><span class="mono">Рабочая</span></div>
       <div class="sub" id="fullSub">Регистрация по номеру, ваша машина, пробег и график замен сохраняются</div></button>
+    <button class="choice press" data-mode="test"><div class="row"><span class="choice-title">Тест</span><span class="mono">Демо</span></div>
+      <div class="sub">Прототип с примерами: Volvo на керамике, этапы с фото, запись, чат, обслуживание</div></button>
   </div>
 </section>
 
@@ -932,6 +933,8 @@ function carSpec(c) {
 let carSel = 'c1';
 function renderCar() {
   if (!carById(carSel) && CARS[0]) carSel = CARS[0].id;
+  if (!CARS.length) { $('carSwitch').innerHTML = ''; $('carBody').innerHTML = '<div class="h1">Машин нет</div><div class="sub" style="margin-bottom:18px">Добавьте автомобиль, чтобы следить за пробегом и заменами</div><button class="btn acc press" id="emptyAdd">Добавить машину</button>';
+    $('emptyAdd').onclick = () => { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }; return; }
   $('carSwitch').innerHTML = (CARS.length > 1 || mode === 'full' ? CARS.map(c =>
     '<button class="pill press' + (c.id === carSel ? ' on' : '') + '" data-car="' + c.id + '">' + esc(c.name) + '</button>').join('') : '') +
     (mode === 'full' ? '<button class="pill press add" id="addCar" aria-label="Добавить машину">+</button>' : '');
@@ -1161,7 +1164,7 @@ $('send').onclick = () => sendMsg($('chatInput').value);
 function renderProfile() {
   $('ava').textContent = ((CLIENT.first || ' ')[0] + (CLIENT.last || ' ')[0]).toUpperCase();
   $('meName').innerHTML = CLIENT.first + '<br>' + CLIENT.last;
-  $('mePhone').textContent = CLIENT.phone;
+  $('mePhone').innerHTML = esc(CLIENT.phone) + '<br><span style="color:' + (mode === 'full' ? 'var(--acc)' : 'var(--org)') + '">' + (mode === 'full' ? 'Основная версия' : 'Тест, данные выдуманные') + '</span>';
   $('garageCnt').textContent = CARS.length + ' →';
   $('loyCnt').textContent = fmtKm(LOYALTY.points) + ' →';
   $('delWrap').style.display = mode === 'full' ? '' : 'none';
@@ -1193,9 +1196,26 @@ function renderGarage() {
       '<div style="font-family:Doto,monospace;font-weight:600;font-size:22px">' + fmtKm(c.km) + '</div></div></div>' +
       (hist.length ? '<div class="mono" style="margin:18px 0 4px">История визитов</div>' + hist.map(o =>
         '<div class="hist press" data-o="' + o.id + '"><div><div>' + SERVICES[o.service].name + '</div><div class="mono">' + o.date + '</div></div>' + chip('done') + '</div>').join('')
-        : '<div class="sub" style="margin-top:14px">Визитов пока не было</div>') + '</div>';
+        : '<div class="sub" style="margin-top:14px">Визитов пока не было</div>') +
+      (mode === 'full' ? '<button class="link press" data-del="' + c.id + '" style="color:var(--red);margin-top:14px">Удалить из гаража</button>' : '') + '</div>';
   }).join('') + (mode === 'full' ? '<button class="btn ghost press" style="margin-top:16px" id="gAdd">Добавить машину</button>' : '<button class="btn ghost press" style="margin-top:16px" data-book="">Записать другую машину</button>');
   if ($('gAdd')) $('gAdd').onclick = () => { haptic('light'); obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; };
+  $('garageBody').querySelectorAll('[data-del]').forEach(b => b.onclick = () => delCar(b.dataset.del));
+}
+function delCar(id) {
+  const c = carById(id); if (!c) return;
+  haptic('medium');
+  openSheet('<h3>Удалить ' + esc(c.name) + '?</h3><p>' + esc(c.plate) + '. Пробег, история замен, напоминания и фото этой машины удалятся' +
+    (CARS.length === 1 ? '. Это ваша единственная машина, после удаления нужно будет добавить новую' : '') + '</p>' +
+    '<button class="btn acc press" id="dcYes" style="background:var(--red);color:#fff">Удалить</button><button class="btn ghost press" id="dcNo">Отмена</button>');
+  $('dcNo').onclick = closeSheet;
+  $('dcYes').onclick = () => {
+    if (c.photoParts) store.del(Array.from({ length: c.photoParts }, (_, i) => 'gw_ph_' + c.id + '_' + i));
+    CARS.splice(CARS.indexOf(c), 1); persist(); notify('success'); closeSheet();
+    if (!CARS.length) { setTimeout(() => { obFor = 'full'; obAdd = true; resetOb('full'); location.hash = 'onboard'; }, 300); return; }
+    if (carSel === id) carSel = CARS[0].id;
+    setTimeout(() => { renderGarage(); show('garage', 'fade'); }, 250);
+  };
 }
 function renderLoyalty() {
   $('loyCard').innerHTML = '<div class="row"><span class="brand" style="font-size:12px">GHOSTWORKS</span><span class="mono">Карта клиента</span></div>' +
@@ -1385,7 +1405,7 @@ $('obNext').onclick = () => {
 };
 $('obBack').onclick = () => {
   if (ob.step) { saveOb(); ob.step--; haptic('light'); renderOb(true); }
-  else if (obAdd) { obAdd = false; location.hash = 'tab/car'; }
+  else if (obAdd && CARS.length) { obAdd = false; location.hash = 'tab/car'; }
 };
 
 // ---------- фото машины ----------
