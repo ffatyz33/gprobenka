@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=9"></script>
+<script src="catalog.js?v=10"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -427,14 +427,14 @@
 <section class="screen" id="s-login">
   <div class="login">
     <div>
-      <div class="row"><div class="brand">GHOSTWORKS</div><button class="back press" data-home>← ВЫБОР ВЕРСИИ</button></div>
+      <div class="brand">GHOSTWORKS</div>
       <h1>Ваша машина у нас.<br>Следите за работой онлайн.</h1>
       <p>Статус заказа, этапы и фото с каждого этапа. Для входа нужен номер телефона, который вы оставили при записи.</p>
     </div>
     <div>
       <button class="btn acc press" id="share">Поделиться номером</button>
       <div class="mono fine">Номер передаёт Telegram, СМС не нужны</div>
-      <button class="link press" id="demoLink" style="display:block;margin:18px auto 0;color:var(--hint)">Пропустить регистрацию</button>
+      <button class="link press" hidden id="demoLink" style="display:block;margin:18px auto 0;color:var(--hint)">Пропустить регистрацию</button>
     </div>
   </div>
 </section>
@@ -1668,7 +1668,8 @@ function show(id, dir) {
   document.querySelectorAll('#s-' + id + ' [data-count]').forEach(countUp);
   if (tg && tg.BackButton) (isTab || ['start', 'full', 'login', 'onboard'].includes(id)) ? tg.BackButton.hide() : tg.BackButton.show();
 }
-const depth = p => p === 'start' ? -1 : p === 'full' ? 0 : p === 'login' ? 0 : p === 'onboard' ? .5 : TABS.includes(p) ? 1 : p === 'order' && SUBS[current] ? 3 : 2;
+let DEPTH_EXTRA = {}, extraRoute = null;
+const depth = p => p in DEPTH_EXTRA ? DEPTH_EXTRA[p] : p === 'start' ? -1 : p === 'full' ? 0 : p === 'login' ? 0 : p === 'onboard' ? .5 : TABS.includes(p) ? 1 : p === 'order' && SUBS[current] ? 3 : 2;
 function route() {
   $('viewer').classList.remove('on', 'shown'); closeSheet();
   const h = location.hash.slice(1), parts = h.split('/');
@@ -1688,6 +1689,7 @@ function route() {
   if (TABS.includes(page) || ['start', 'full', 'login', 'onboard'].includes(page)) backTo = null;
   else if (SUBS[page]) backTo = SUBS[page];
   else if (page === 'order' || page === 'book') backTo = SUBS[current] ? current : (TABS.includes(current) ? 'tab/' + current : backTo);
+  if (extraRoute && extraRoute(page, parts)) return;
   let dir = '';
   if (current !== null) { const a = depth(current), b = depth(page); dir = b > a ? 'fwd' : b < a ? 'bwd' : 'fade'; }
   if (TABS.includes(page)) lastTab = page;
@@ -1717,18 +1719,8 @@ $('demoLink').onclick = () => { useDemo(); location.hash = 'tab/car'; };
 if (tg && tg.BackButton) tg.BackButton.onClick(() => { if ($('viewer').classList.contains('on')) closeViewer(); else goBack(); });
 window.addEventListener('hashchange', route);
 useDemo();
-const userReady = loadUser().then(async ok => { if (ok) await loadPhotos(user.cars); return ok; });
-userReady.then(ok => { if (ok && $('fullSub')) $('fullSub').textContent = 'Вы зарегистрированы: ' + user.client.first + ', ' + (user.cars[0] ? user.cars[0].name : ''); });
-// После обновления страницы возвращаемся в ту версию и на тот экран, где был человек.
-// Новый запуск (прошло больше 15 минут) начинается с выбора версии.
-let last = null; try { last = JSON.parse(lsGet('gw_last') || 'null'); } catch (e) {}
-const fresh = last && last.m && Date.now() - last.t < 15 * 60 * 1000;
-if (fresh && last.m === 'full') userReady.then(ok => {
-  if (ok) { useUser(); history.replaceState(null, '', '#' + (last.h || 'tab/car')); route(); }
-  else { history.replaceState(null, '', location.pathname + location.search); route(); }
-});
-else if (fresh && last.m === 'test') { history.replaceState(null, '', '#' + (last.h || 'tab/car')); route(); }
-else { history.replaceState(null, '', location.pathname + location.search); route(); }
 </script>
+<script src="config.js?v=10"></script>
+<script src="server.js?v=10"></script>
 </body>
 </html>
