@@ -29,10 +29,13 @@ async function api(action, payload = {}) {
 
 // ---------- данные с сервера в приложение ----------
 const fmtDate = ms => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+const fmtDateTime = ms => fmtDate(ms) + ', ' + new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+// отметка этапа: дата и время
+const stamp = () => { const d = new Date(); return d.getDate() + ' ' + d.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '') + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
 function mapOrder(o) {
   const steps = (SERVICES[o.service] || { steps: [] }).steps;
   return { id: o.id, car: o.car, service: o.service, status: o.status, km: o.km || 0, done: o.done || [], note: o.note, tg_id: o.tg_id,
-    date: fmtDate(o.created), created: o.created,
+    date: fmtDateTime(o.created), created: o.created,
     photos: steps.map((_, i) => ((o.photos || {})[i] || []).map(id => ({ id }))) };
 }
 function normCar(c) { c.notes = c.notes || []; c.maint = c.maint || {}; c.kmLog = c.kmLog || []; c.g = c.g || 'g3'; if (PH[c.photoId]) c.photoData = PH[c.photoId]; return c; }
@@ -143,6 +146,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .a-stage.done .st-name { color: var(--acc); }
   .a-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .aph { width: 64px; height: 64px; border-radius: 10px; position: relative; overflow: hidden; cursor: pointer; }
+  .aph-x { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; z-index: 2; }
   .aph.add { border: 1px dashed var(--dim); display: flex; align-items: center; justify-content: center; color: var(--acc); font-size: 22px; background: none; }
   .a-actions { display: grid; gap: 8px; margin-top: 18px; }
   .a-actions .btn.danger { background: none; color: var(--red); border: 1px solid rgba(255,75,62,.35); }
@@ -362,13 +366,14 @@ async function renderAOrder(id, quiet) {
   $('aoBody').innerHTML =
     chip(o.status) + '<div class="o-service">' + SERVICES[o.service].name + '</div>' +
     '<div class="sub">' + esc(car.name) + ' · ' + esc(car.plate) + ' · ' + esc(b.client.first + ' ' + b.client.last) + '</div>' +
+    '<div class="mono" style="margin-top:10px">Создан ' + o.date + (o.km ? ' · пробег ' + fmtKm(o.km) + ' км' : '') + '</div>' +
     (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
     '<div class="section"><div class="mono">Этапы</div><div class="mono">' + (o.status === 'done' ? steps.length : n) + ' / ' + steps.length + '</div></div>' +
     steps.map((s, i) => {
       const state = o.status === 'done' || i < n ? 'done' : (o.status === 'work' && i === n ? 'cur' : 'todo');
       const ph = (o.photos[i] || []);
       return '<div class="a-stage ' + state + '"><div class="row"><span class="st-name t-strong">' + s[0] + '</span><span class="mono">' + (state === 'done' ? (o.done[i] || 'готово') : state === 'cur' ? 'сейчас' : '') + '</span></div>' +
-        '<div class="a-photos">' + ph.map((f, k) => '<div class="aph press" data-pid="' + f.id + '" data-s="' + i + '" data-k="' + k + '"></div>').join('') +
+        '<div class="a-photos">' + ph.map((f, k) => '<div class="aph press" data-pid="' + f.id + '" data-s="' + i + '" data-k="' + k + '"><button class="aph-x" data-x="' + f.id + '" data-s="' + i + '" aria-label="Удалить фото">×</button></div>').join('') +
         '<button class="aph add press" data-add="' + i + '" aria-label="Добавить фото">+</button></div></div>';
     }).join('') +
     '<div class="a-actions">' +
@@ -385,7 +390,7 @@ async function renderAOrder(id, quiet) {
       notify('success'); renderAOrder(o.id, true); show('aorder', 'fade');
     } catch (e) { toast(e.message); }
   };
-  const now = () => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const now = stamp;
   if ($('aoStart')) $('aoStart').onclick = () => upd({ status: 'work' });
   if ($('aoNext')) $('aoNext').onclick = () => { const d = [...o.done, now()]; upd({ done: d, status: d.length >= steps.length ? 'done' : 'work' }); };
   if ($('aoPrev')) $('aoPrev').onclick = () => upd({ done: o.done.slice(0, -1), status: 'work' });
@@ -406,15 +411,37 @@ async function renderAOrder(id, quiet) {
     }
     notify('success'); renderAOrder(o.id, true);
   }));
+  const delPhoto = async (pid, stage) => {
+    await api('admin_photo_delete', { id: pid });
+    const st = o.photos[stage]; const i = st.findIndex(f => f.id === pid); if (i >= 0) st.splice(i, 1);
+  };
+  const askDel = (pid, stage) => {
+    openSheet('<div style="height:220px;border-radius:16px;background:#000 center/contain no-repeat url(' + (PH[pid] || '') + ')"></div><h3 style="margin-top:16px">Удалить фото?</h3><p>Клиент его больше не увидит</p>' +
+      '<button class="btn acc press" id="pdYes" style="background:var(--red);color:#fff">Удалить</button><button class="btn ghost press" id="pdNo">Отмена</button>');
+    $('pdNo').onclick = closeSheet;
+    $('pdYes').onclick = async () => { try { await delPhoto(pid, stage); notify('success'); closeSheet(); renderAOrder(o.id, true); } catch (e) { toast(e.message); } };
+  };
+  $('aoBody').querySelectorAll('.aph-x').forEach(b => b.onclick = ev => { ev.stopPropagation(); haptic('light'); askDel(b.dataset.x, +b.dataset.s); });
   $('aoBody').querySelectorAll('.aph[data-pid]').forEach(el => el.onclick = () => {
-    const pid = el.dataset.pid;
-    openSheet('<div style="height:240px;border-radius:16px;background:#000 center/contain no-repeat url(' + (PH[pid] || '') + ')"></div><div style="height:16px"></div>' +
+    const pid = el.dataset.pid, stage = +el.dataset.s;
+    haptic('light');
+    openSheet('<div style="height:260px;border-radius:16px;background:#000 center/contain no-repeat url(' + (PH[pid] || '') + ')"></div><div style="height:16px"></div>' +
+      '<button class="btn acc press" id="phRep">Заменить фото</button>' +
       '<button class="btn ghost press" id="phDel" style="color:var(--red)">Удалить фото</button><button class="btn ghost press" id="phNo">Закрыть</button>');
     $('phNo').onclick = closeSheet;
-    $('phDel').onclick = async () => {
-      try { await api('admin_photo_delete', { id: pid }); const st = o.photos[+el.dataset.s]; st.splice(st.findIndex(f => f.id === pid), 1); closeSheet(); renderAOrder(o.id, true); }
-      catch (e) { toast(e.message); }
-    };
+    $('phDel').onclick = () => askDel(pid, stage);
+    $('phRep').onclick = () => pickPhotos(false, async list => {
+      if (!list[0]) return;
+      $('phRep').disabled = true; $('phRep').textContent = 'Загружаем…';
+      try {
+        const r = await api('admin_photo_add', { order_id: o.id, stage, data: list[0] });
+        PH[r.id] = list[0];
+        const st = o.photos[stage], i = st.findIndex(f => f.id === pid);
+        st.splice(i >= 0 ? i + 1 : st.length, 0, { id: r.id });
+        await delPhoto(pid, stage);
+        notify('success'); closeSheet(); renderAOrder(o.id, true);
+      } catch (e) { toast('Не получилось заменить: ' + e.message); $('phRep').disabled = false; $('phRep').textContent = 'Заменить фото'; }
+    });
   });
   if (!quiet) show('aorder', '');
 }

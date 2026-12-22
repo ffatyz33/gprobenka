@@ -1,4 +1,4 @@
-// Каталог: 100 массовых моделей в Москве и регламенты замены.
+// Каталог: массовые модели в Москве и регламенты замены.
 // Значения: [пробег в км, срок в месяцах]. Пробел в данных = общий интервал из приложения.
 // Источники регламентов указаны у каждой записи. Мастер должен сверить таблицу перед запуском.
 
@@ -49,6 +49,9 @@ const CATALOG = [
   ['Skoda', 'Rapid'], ['Skoda', 'Kodiaq'], ['Skoda', 'Superb'], ['Skoda', 'Karoq'], ['Skoda', 'Yeti'],
   ['Toyota', 'Corolla'], ['Toyota', 'Land Cruiser Prado'], ['Toyota', 'Land Cruiser'], ['Toyota', 'Highlander'],
   ['Nissan', 'Almera'], ['Nissan', 'Terrano'], ['Nissan', 'Juke'], ['Nissan', 'Murano'], ['Nissan', 'Note'],
+  ['Nissan', 'Teana'], ['Nissan', 'Tiida'], ['Nissan', 'Sentra'], ['Nissan', 'Primera'], ['Nissan', 'Micra'], ['Nissan', 'Pathfinder'], ['Nissan', 'Patrol'], ['Nissan', 'Navara'], ['Nissan', 'Leaf'],
+  ['Peugeot', '206'], ['Peugeot', '207'], ['Peugeot', '208'], ['Peugeot', '2008'], ['Peugeot', '301'], ['Peugeot', '307'], ['Peugeot', '308'], ['Peugeot', '408'],
+  ['Peugeot', '3008'], ['Peugeot', '4008'], ['Peugeot', '5008'], ['Peugeot', '508'], ['Peugeot', 'Partner'], ['Peugeot', 'Traveller'], ['Peugeot', 'Boxer'],
   ['Ford', 'Kuga'], ['Ford', 'Mondeo'], ['Ford', 'Fiesta'], ['Ford', 'EcoSport'],
   ['Renault', 'Logan'], ['Renault', 'Sandero'], ['Renault', 'Duster'], ['Renault', 'Kaptur'], ['Renault', 'Arkana'],
   ['Lada', 'Granta'], ['Lada', 'Vesta'], ['Lada', 'Priora'], ['Lada', 'Kalina'], ['Lada', 'Largus'], ['Lada', 'XRAY'], ['Lada', 'Niva Legend'], ['Lada', 'Niva Travel'],
@@ -59,7 +62,7 @@ const CATALOG = [
   ['Haval', 'Jolion'], ['Haval', 'F7'], ['Haval', 'H6'], ['Haval', 'Dargo'], ['Haval', 'M6'], ['Haval', 'H9'],
   ['Geely', 'Monjaro'], ['Geely', 'Coolray'], ['Geely', 'Atlas Pro'], ['Geely', 'Tugella'], ['Geely', 'Emgrand'],
   ['Chery', 'Tiggo 7 Pro Max'], ['Chery', 'Tiggo 4 Pro'], ['Chery', 'Tiggo 8 Pro Max'],
-  ['Belgee', 'X50'], ['Tenet', 'T7'], ['Omoda', 'C5'], ['Changan', 'CS35 Plus'], ['Volvo', 'S60'],
+  ['Belgee', 'X50'], ['Tenet', 'T4'], ['Tenet', 'T4L'], ['Tenet', 'T7'], ['Tenet', 'T8'], ['Tenet', 'T9'], ['Omoda', 'C5'], ['Changan', 'CS35 Plus'], ['Volvo', 'S60'],
   ['Mercedes-Benz', 'E-класс'], ['Mercedes-Benz', 'C-класс'], ['Mercedes-Benz', 'GLE'],
   ['BMW', '3 серии'], ['BMW', '5 серии'], ['BMW', 'X5'],
   ['Audi', 'A6'], ['Audi', 'Q5'],
