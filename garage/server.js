@@ -21,6 +21,7 @@ async function api(action, payload = {}) {
     const msg = (data && (data.message || data.hint)) || txt || ('Ошибка ' + r.status);
     const human = { not_admin: 'Нет доступа', bad_signature: 'Telegram не подтвердил вход', expired: 'Сессия устарела, перезапустите приложение',
       no_bot_token: 'На сервере не указан токен бота', car_taken: 'Эта машина уже привязана к другому аккаунту' }[msg];
+    if (/could not find the function|schema cache/i.test(msg)) throw new Error('база ещё не создана: в Supabase не запущен файл setup.sql');
     throw new Error(human || msg);
   }
   return data;
