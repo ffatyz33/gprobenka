@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GHOSTWORKS</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="catalog.js?v=13"></script>
+<script src="catalog.js?v=14"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@600&family=Poppins:wght@300;500&family=Space+Mono&display=swap" rel="stylesheet">
@@ -609,6 +609,23 @@ const SERVICES = {
     ['Полировка', 'Снятие мутного слоя', true],
     ['Глянец', 'Финишная полировка', true],
     ['Бронеплёнка', 'Защитная плёнка на фары', true],
+  ]},
+  paintLocal: { name: 'Локальный окрас', desc: 'Покраска одной или нескольких деталей', steps: [
+    ['Приёмка', 'Осмотр повреждений и фото', true],
+    ['Подготовка', 'Разбор, шлифовка, шпаклёвка', true],
+    ['Грунт', 'Грунтовка и подбор цвета', true],
+    ['Покраска', 'Краска и лак в камере', true],
+    ['Сушка и полировка', 'Сушка, полировка стыков', true],
+    ['Сборка и выдача', 'Сборка, финальный осмотр', true],
+  ]},
+  paintFull: { name: 'Полный окрас', desc: 'Покраска всего кузова', steps: [
+    ['Приёмка', 'Осмотр кузова и фото', true],
+    ['Разборка', 'Снятие деталей и оптики', true],
+    ['Подготовка', 'Шлифовка, рихтовка, шпаклёвка', true],
+    ['Грунт', 'Грунтовка всего кузова', true],
+    ['Покраска', 'Краска и лак в камере', true],
+    ['Сушка и полировка', 'Сушка и полировка кузова', true],
+    ['Сборка и выдача', 'Сборка, финальный осмотр', true],
   ]},
 };
 
@@ -1720,7 +1737,7 @@ if (tg && tg.BackButton) tg.BackButton.onClick(() => { if ($('viewer').classList
 window.addEventListener('hashchange', route);
 useDemo();
 </script>
-<script src="config.js?v=13"></script>
-<script src="server.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="server.js?v=14"></script>
 </body>
 </html>
