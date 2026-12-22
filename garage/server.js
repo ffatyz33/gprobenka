@@ -146,6 +146,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .a-stage.done .st-name { color: var(--acc); }
   .a-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .aph { width: 64px; height: 64px; border-radius: 10px; position: relative; overflow: hidden; cursor: pointer; }
+  .a-mt-row { padding: 9px 0; border-top: 1px solid var(--line); }
+  .a-mt-row:first-of-type { border-top: 0; }
   .aph-x { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; z-index: 2; }
   .aph.add { border: 1px dashed var(--dim); display: flex; align-items: center; justify-content: center; color: var(--acc); font-size: 22px; background: none; }
   .a-actions { display: grid; gap: 8px; margin-top: 18px; }
@@ -299,6 +301,29 @@ async function loadAClient(tgId) {
   ADMIN.bundle = b;
   return b;
 }
+// ТО клиента глазами админа: что меняли, когда, что пора
+const MON_GEN = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+function aLastText(r) {
+  if (!r || r.unknown || (r.km == null && !r.date)) return 'клиент не знает, когда меняли';
+  const parts = [];
+  if (r.km != null) parts.push('при ' + fmtKm(r.km) + ' км');
+  if (r.date) { const [y, m] = String(r.date).split('-'); parts.push(m ? MON_GEN[+m - 1] + ' ' + y : y); }
+  return 'меняли ' + parts.join(', ');
+}
+function aMaintHtml(c) {
+  if (!c.maint) return '';
+  const rows = maintFor(c).map(m => ({ m, st: maintState(c, m) }))
+    .sort((a, b) => (b.st.lv === 'unk' ? .85 : b.st.frac) - (a.st.lv === 'unk' ? .85 : a.st.frac));
+  const over = rows.filter(x => x.st.lv === 'over').length, soon = rows.filter(x => x.st.lv === 'soon').length;
+  const log = (c.kmLog || []).slice(-4).reverse();
+  return '<div class="a-mt">' +
+    '<div class="row" style="margin-top:14px"><span class="mono">ТО и замены</span><span class="mono">' +
+      (over ? '<span style="color:var(--red)">пора: ' + over + '</span>' : '') + (over && soon ? ' · ' : '') + (soon ? '<span style="color:var(--org)">скоро: ' + soon + '</span>' : '') + (!over && !soon ? (rows.every(x => x.st.lv === 'unk') ? 'нет данных' : 'всё в норме') : '') + '</span></div>' +
+    rows.map(({ m, st }) => '<div class="a-mt-row"><div class="row"><span>' + m.name + '</span><span class="tag ' + st.lv + '">' + st.tag + '</span></div>' +
+      '<div class="sub" style="font-size:12px">' + aLastText(st.r) + (st.lv !== 'unk' ? ' · ' + st.text.toLowerCase() : '') + '</div></div>').join('') +
+    (log.length ? '<div class="mono" style="margin-top:12px">Пробег обновлял</div>' + log.map(x => '<div class="sub" style="font-size:12px">' + fmtDate(x.t) + ' · ' + fmtKm(x.km) + ' км</div>').join('') : '') +
+    '</div>';
+}
 async function renderAClient(tgId, quiet) {
   if (!quiet) $('acBody').innerHTML = '<div class="sub">Загружаем…</div>';
   let b; try { b = await loadAClient(tgId); } catch (e) { $('acBody').innerHTML = '<div class="sub">' + esc(e.message) + '</div>'; return; }
@@ -313,6 +338,7 @@ async function renderAClient(tgId, quiet) {
       return '<div class="card" style="cursor:default"><div class="card-head"><div><div class="t-strong" style="font-size:19px">' + esc(c.name) + '</div>' +
         '<div class="plate">' + esc(c.plate || '') + '</div>' + (carSpec(c) ? '<div class="mono" style="margin-top:8px">' + esc(carSpec(c)) + '</div>' : '') + '</div>' +
         '<div style="text-align:right"><span class="mono">Пробег</span><div style="font-family:Doto,monospace;font-weight:600;font-size:22px">' + fmtKm(c.km || 0) + '</div></div></div>' +
+        aMaintHtml(c) +
         (act ? '<div class="status live press" data-ao="' + act.id + '" style="margin-top:14px"><div class="row"><span class="t-strong">' + SERVICES[act.service].name + '</span>' + chip(act.status) + '</div>' +
           '<div class="sub" style="margin-top:6px">' + (act.status === 'wait' ? 'Ждём машину' : 'Этап ' + Math.min(act.done.length + 1, SERVICES[act.service].steps.length) + ' из ' + SERVICES[act.service].steps.length) + ' · открыть →</div></div>'
           : '<button class="btn acc press" data-new="' + c.id + '" style="margin-top:14px">Новый заказ</button>') + '</div>';
